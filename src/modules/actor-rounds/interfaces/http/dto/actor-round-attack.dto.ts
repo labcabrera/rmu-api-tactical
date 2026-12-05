@@ -31,6 +31,14 @@ export class ActorRoundAttackDto {
   fumble: number;
   canThrow: boolean;
   ranges: AttackRangeDto[] | undefined;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Reach of a melee attack in feet (half the height of the actor plus the length of the weapon); null when unknown',
+    example: 6.5,
+  })
+  meleeRange: number | null;
   twoHanded: boolean;
   weaponCategory: WeaponCategory;
   /** Skill of the weapon, such as `melee-weapon@blade`; null for older actor rounds. */
@@ -63,6 +71,7 @@ export class ActorRoundAttackDto {
     dto.attackSize = entity.attackSize;
     dto.fumble = entity.fumble;
     dto.canThrow = entity.canThrow;
+    dto.meleeRange = entity.meleeRange ?? null;
     dto.twoHanded = entity.twoHanded ?? false;
     dto.weaponCategory = entity.weaponCategory ?? 'standard';
     dto.skillId = entity.skillId ?? null;
