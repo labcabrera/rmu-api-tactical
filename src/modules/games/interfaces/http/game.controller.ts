@@ -1,4 +1,21 @@
-import { Body, Controller, Inject, Delete, Get, HttpCode, Logger, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Inject,
+  Delete,
+  Get,
+  Headers,
+  HttpCode,
+  Logger,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Sse,
+  UseGuards,
+} from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
+import { type Observable, takeUntil, timer } from 'rxjs';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../shared/infrastructure/security/jwt-auth.guard.js';
@@ -26,6 +43,8 @@ import { CurrentUser } from '../../../shared/interfaces/http/current-user.decora
 import type { AuthenticatedUser } from '../../../shared/interfaces/http/authenticated-request.js';
 import { GameAccess, GameAccessGuard } from './security/game-access.guard.js';
 import { GAME_GUARD, type GameGuardPort } from '../../application/ports/game-guard.port.js';
+import { GAME_NOTIFIER, type GameNotifier, type GameStreamMessage } from '../../../shared/application/ports/game-notifier.port.js';
+import { tokenLifetimeMs } from '../../../shared/interfaces/http/token-lifetime.js';
 
 @UseGuards(JwtAuthGuard, GameAccessGuard)
 @Controller('v1/tactical-games')
@@ -37,7 +56,29 @@ export class GameController {
     private commandBus: CommandBus,
     private queryBus: QueryBus,
     @Inject(GAME_GUARD) private readonly gameGuard: GameGuardPort,
+    @Inject(GAME_NOTIFIER) private readonly notifier: GameNotifier,
   ) {}
+
+  /**
+   * Workspace spec 111: the live stream of a game. Only notices travel on it; the client reads the game, its actions and
+   * its actor rounds again through their endpoints. It ends when the game is deleted and when the token it was opened
+   * with expires: the client opens it again with a fresh one.
+   */
+  @GameAccess('stream')
+  @SkipThrottle()
+  @Sse(':id/events')
+  @ApiOperation({
+    operationId: 'streamGameEvents',
+    summary: 'Server-sent notices of every change of the game',
+    description:
+      'Events `ready`, `ping` (heartbeat) and one per change: `game.updated`, `game.phase-started`, `game.round-started`, ' +
+      '`game.initiatives-rolled`, `game.finished`, `game.deleted`, `action.declared`, `action.updated`, `action.resolved`, ' +
+      '`action.deleted` and `actor-round.updated`. Their data is `{gameId, at, by, client, entity, summary}`.',
+  })
+  @ApiErrors({ 404: 'Game not found' })
+  events(@Param('id') id: string, @Headers('authorization') authorization?: string): Observable<GameStreamMessage> {
+    return this.notifier.stream(id).pipe(takeUntil(timer(tokenLifetimeMs(authorization))));
+  }
 
   @GameAccess('read')
   @Get(':id')

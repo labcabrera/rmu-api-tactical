@@ -62,6 +62,19 @@ is a 504 `upstream-timeout`, one that is down a 502. `/v1/health` checks only Mo
 
 Errors answer `{ statusCode, error, code, message, timestamp, path }` (`path` without the query string). A missing game, actor round or action is a 404. Responses carry the `version` of the entity and a
 `PATCH` may send it back: a stale one is a 409 `version-conflict`. `size` goes up to 100. `GET /v1/actions` accepts up to 1000 (`CatalogPagedQueryDto`), because rmu-mfe-tactical loads a round whole. Error bodies may also carry `details`. The deprecated `errorCode` alias was removed in workspace spec 021: rmu-mfe-tactical reads `code`.
+## Live updates
+
+`GET /v1/tactical-games/:id/events` is a server-sent stream of the game, for whoever reads it (workspace spec 111). It carries only notices: a client reads the game, its actions and its actor rounds again through their endpoints. Events:
+
+- `ready` when the stream opens and `ping` every 25 seconds;
+- `game.updated`, `game.phase-started`, `game.round-started`, `game.initiatives-rolled`, `game.finished` and `game.deleted`, after which the stream ends;
+- `action.declared`, `action.updated`, `action.resolved` and `action.deleted`;
+- `actor-round.updated`.
+
+The data of a notice is `{gameId, at, by: {userId, name} | null, client, entity: {kind, id, version}, summary}`. `client` echoes the `X-RMU-Client` header of the write, so a browser tab tells its own changes apart. The stream ends when the token it was opened with expires.
+
+The notices come from one interceptor (`shared/interfaces/http/game-notice.interceptor.ts`) that runs after every write that ends well, and `game-notice.ts` names them by route: a new endpoint is announced without any change unless it deserves an event of its own. The streams live in the memory of the process (`InMemoryGameNotifier`, behind the `GameNotifier` port), which is enough for one replica.
+
 ## Permissions
 
 Workspace spec 021, decision 2, over the `BaseEntityGuard` of every API (`shared/infrastructure/security`):
