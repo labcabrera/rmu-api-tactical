@@ -1,16 +1,12 @@
-= RMU Engine Tactical API
-:linkattrs:
-:icons: font
+# RMU Engine Tactical API
 
-image:https://img.shields.io/badge/license-GPL3.0-green.svg[License,link="https://www.gnu.org/licenses/gpl-3.0.html"]
-image:https://img.shields.io/badge/rolemaster-rmu-green.svg[Rolemaster,link="http://ironcrown.co.uk/unified-rolemaster/"]
-image:https://img.shields.io/badge/NestJS-12-green?logo=nestjs[NestJS, link="https://nestjs.com"]
+[![License](https://img.shields.io/badge/license-GPL3.0-green.svg)](https://www.gnu.org/licenses/gpl-3.0.html)
+[![Rolemaster](https://img.shields.io/badge/rolemaster-rmu-green.svg)](http://ironcrown.co.uk/unified-rolemaster/)
+[![NestJS](https://img.shields.io/badge/NestJS-12-green?logo=nestjs)](https://nestjs.com)
 
-++++
 <a href="https://www.postman.com/labcabrera/workspace/rmu-engine/collection/5547717-39d04dee-7325-4251-86e5-e1f250cd99f2?action=share&creator=5547717&active-environment=5547717-f0da278a-5cc7-4d6c-8a82-8739ae0d1b0b" target="_blank">
   <img src="https://run.pstmn.io/button.svg" alt="Run in Postman"/>
 </a>
-++++
 
 REST API for combat management. Each combat (tacticalGame) is associated to a campaign (strategicGame) of the
 Strategic API module.
@@ -20,25 +16,25 @@ are defined, it allow the declaration of actions such as maneuvers or attacks.
 
 This project is part of RMU Online: https://github.com/labcabrera/rmu-platform
 
-WARNING: *This application is an independent project developed by fans of Rolemaster Unified. It is not affiliated with, endorsed by, or licensed by Iron Crown Enterprises (ICE), the owners of the Rolemaster intellectual property.*
-*All Rolemaster trademarks, game systems, and materials are the property of Iron Crown Enterprises. This software is provided for personal, non-commercial use only. If you enjoy Rolemaster, please support the official publications and content from ICE.*
+> [!WARNING]
+> **This application is an independent project developed by fans of Rolemaster Unified. It is not affiliated with, endorsed by, or licensed by Iron Crown Enterprises (ICE), the owners of the Rolemaster intellectual property.**
+> **All Rolemaster trademarks, game systems, and materials are the property of Iron Crown Enterprises. This software is provided for personal, non-commercial use only. If you enjoy Rolemaster, please support the official publications and content from ICE.**
 
+![C4 Context Diagram](./diagrams/c4-context.png)
 
-image::./diagrams/c4-context.png[C4 Context Diagram]
+## Technologies
 
-== Technologies
+- NestJS
+- DDD
+- CQRS
+- MongoDB
+- Kafka
 
-* NestJS
-* DDD
-* CQRS
-* MongoDB
-* Kafka
+## Development
 
-== Development
-
-This API follows the platform and conventions of https://github.com/labcabrera/rmu-api-core[rmu-api-core] (workspace
+This API follows the platform and conventions of [rmu-api-core](https://github.com/labcabrera/rmu-api-core) (workspace
 spec 020): Node.js 24 (`nvm use`), pnpm 10 through corepack, native ESM with relative `.js` imports, SWC build, Vitest
-and the hexagonal + CQRS layout of core's README (*Project layout*, *HTTP contract*).
+and the hexagonal + CQRS layout of core's README (**Project layout**, **HTTP contract**).
 
 ```bash
 cp .env.example .env   # host ports of the rmu-platform infrastructure (make up-infra)
@@ -47,18 +43,15 @@ pnpm start:dev         # http://localhost:3003, Swagger UI on /api-docs, OpenAPI
 make check             # lint, typecheck, unit and e2e tests
 ```
 
-[cols="1,3"]
-|===
-| Command | What it does
-
-| `pnpm build` / `pnpm typecheck` | SWC build to `dist/` / `tsc --noEmit`
-| `pnpm lint` / `pnpm format` | typed ESLint + Prettier / Prettier over `src` and `test`
-| `pnpm test` | unit tests (`test/unit`)
-| `pnpm test:e2e` | one file per resource booting `AppModule` against mongodb-memory-server, with tokens signed against a local JWKS; calls to other APIs and the Kafka producer are replaced (`test/e2e/support`)
-| `pnpm test:cov` | unit and e2e tests with the coverage thresholds of `vitest.config.ts` (what CI runs)
-| `make docker-build` / `make docker-run` | image `labcabrera/rmu-api-tactical:latest` (`node:24-bookworm-slim`, `node` user, `HEALTHCHECK`); `docker-run` needs `.env.docker`
-| `make create-release` | semantic-release from a clean `develop` into `master`
-|===
+| Command | What it does |
+| --- | --- |
+| `pnpm build` / `pnpm typecheck` | SWC build to `dist/` / `tsc --noEmit` |
+| `pnpm lint` / `pnpm format` | typed ESLint + Prettier / Prettier over `src` and `test` |
+| `pnpm test` | unit tests (`test/unit`) |
+| `pnpm test:e2e` | one file per resource booting `AppModule` against mongodb-memory-server, with tokens signed against a local JWKS; calls to other APIs and the Kafka producer are replaced (`test/e2e/support`) |
+| `pnpm test:cov` | unit and e2e tests with the coverage thresholds of `vitest.config.ts` (what CI runs) |
+| `make docker-build` / `make docker-run` | image `labcabrera/rmu-api-tactical:latest` (`node:24-bookworm-slim`, `node` user, `HEALTHCHECK`); `docker-run` needs `.env.docker` |
+| `make create-release` | semantic-release from a clean `develop` into `master` |
 
 The Joi schema in `src/config/env.schema.ts` fails startup on a missing required variable. Besides `PORT` (`3003`),
 `LOG_LEVEL` (`info`) and `RMU_MONGO_TACTICAL_URI`, the HTTP layer reads `RMU_CORS_ORIGINS` (empty: no CORS, browsers come through the
@@ -69,15 +62,15 @@ is a 504 `upstream-timeout`, one that is down a 502. `/v1/health` checks only Mo
 
 Errors answer `{ statusCode, error, code, message, timestamp, path }` (`path` without the query string). A missing game, actor round or action is a 404. Responses carry the `version` of the entity and a
 `PATCH` may send it back: a stale one is a 409 `version-conflict`. `size` goes up to 100. `GET /v1/actions` accepts up to 1000 (`CatalogPagedQueryDto`), because rmu-mfe-tactical loads a round whole. Error bodies may also carry `details`. The deprecated `errorCode` alias was removed in workspace spec 021: rmu-mfe-tactical reads `code`.
-== Permissions
+## Permissions
 
 Workspace spec 021, decision 2, over the `BaseEntityGuard` of every API (`shared/infrastructure/security`):
 
-* A tactical game is managed (changed, played, finished, deleted, its factions and actors) by its owner, the owner of
+- A tactical game is managed (changed, played, finished, deleted, its factions and actors) by its owner, the owner of
   its strategic game or a `rmu-admin`. Creating one needs `rmu-user` or `rmu-admin`.
-* It is read as its strategic game says (`accessType`): a public one by everybody, a private one by its managers, the
+- It is read as its strategic game says (`accessType`): a public one by everybody, a private one by its managers, the
   owners of its actors and the admins. Listings of games, actor rounds and actions only return what the user reads.
-* The owner of a character acts for its actor: declares and resolves its actions and changes its actor round. A
+- The owner of a character acts for its actor: declares and resolves its actions and changes its actor round. A
   defender declares a parry on the attacker's action as long as it owns an actor of the game.
 
 The checks run at the HTTP edge (`GameAccessGuard`, `ActorRoundAccessGuard`, `ActionAccessGuard` over the
