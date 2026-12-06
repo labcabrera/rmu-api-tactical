@@ -1,5 +1,5 @@
 import type { LightType } from '../../../domain/value-objects/light-type.vo.js';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { IsBoolean, IsIn, IsNumber, IsOptional, IsString } from 'class-validator';
 import {
   ActionMovement,
@@ -13,6 +13,7 @@ import type { Difficulty } from '../../../domain/value-objects/difficulty.vo.js'
 import type { Pace } from '../../../domain/value-objects/pace.vo.js';
 import { ActionRollDto } from './action-roll.dto.js';
 
+@ApiSchema({ description: 'Detail of a movement action.' })
 export class ActionMovementDto {
   modifiers: ActionMovementModifiersDto;
   roll: ActionRollDto | null;
@@ -27,11 +28,12 @@ export class ActionMovementDto {
   }
 }
 
+@ApiSchema({ description: 'What modifies a movement.' })
 export class ActionMovementModifiersDto {
   @ApiProperty({
     type: String,
     required: false,
-    description: 'Required in a free movement. A normal movement only sends `dash`; else its pace comes from its AP (workspace spec 081)',
+    description: 'Required in a free movement. A normal movement only sends `dash`; else its pace comes from its AP',
     example: 'walk',
   })
   @IsOptional()
@@ -68,13 +70,13 @@ export class ActionMovementModifiersDto {
     type: String,
     enum: GRAPPLE_FEATS,
     required: false,
-    description: 'Spec 077: Feat of Strength of a grappled actor or its grappler to move away (required while grappled)',
+    description: 'Feat of Strength of a grappled actor or its grappler to move away (required while grappled)',
   })
   @IsOptional()
   @IsIn(GRAPPLE_FEATS)
   grappleFeat?: GrappleFeat | null;
 
-  @ApiProperty({ required: false, description: 'Spec 081: moving backwards, at half speed and up to jog' })
+  @ApiProperty({ required: false, description: 'Moving backwards, at half speed and up to jog' })
   @IsOptional()
   @IsBoolean()
   backwards?: boolean | null;

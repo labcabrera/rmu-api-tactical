@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsIn, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { FOG_LEVELS, type FogLevel } from '../../../../actions/domain/value-objects/fog-level.vo.js';
@@ -7,6 +7,7 @@ import { TEMPERATURE_KINDS, type TemperatureKind } from '../../../../actor-round
 import { GameEnvironment, type GameExtremeTemperature } from '../../../domain/value-objects/game-environment.vo.js';
 
 /** Workspace spec 079, C3 (§15.3): the extreme temperature of the game. */
+@ApiSchema({ description: 'Extreme heat or cold of the environment of a game.' })
 export class GameExtremeTemperatureDto {
   @ApiProperty({ type: String, enum: TEMPERATURE_KINDS, description: 'cold (critical O), heat (H) or steam (steam)' })
   @IsIn(TEMPERATURE_KINDS)
@@ -47,6 +48,7 @@ export class GameExtremeTemperatureDto {
   }
 }
 
+@ApiSchema({ description: 'Environment of a game: light, fog and temperature.' })
 export class GameEnvironmentDto {
   @ApiProperty({ type: Number, description: 'Temperature fatigue modifier', required: false, example: -10 })
   @IsNumber()
@@ -62,7 +64,7 @@ export class GameEnvironmentDto {
     type: String,
     enum: LIGHT_TYPES,
     nullable: true,
-    description: 'Ambient light (spec 076): default light of maneuvers and movements; left out keeps it, null clears it',
+    description: 'Ambient light: default light of maneuvers and movements; left out keeps it, null clears it',
     required: false,
     example: 'dark',
   })
@@ -74,7 +76,7 @@ export class GameEnvironmentDto {
     type: String,
     enum: FOG_LEVELS,
     nullable: true,
-    description: 'Fog (spec 079, C5, Table 15-7): modifier of the visual Perception and Tracking; left out keeps it, null clears it',
+    description: 'Fog (Table 15-7): modifier of the visual Perception and Tracking; left out keeps it, null clears it',
     example: 'heavy',
   })
   @IsOptional()
@@ -84,8 +86,7 @@ export class GameEnvironmentDto {
   @ApiPropertyOptional({
     type: GameExtremeTemperatureDto,
     nullable: true,
-    description:
-      'Extreme temperature (spec 079, C3): a critical alert each upkeep for every actor not protected; left out keeps it, null clears it',
+    description: 'Extreme temperature: a critical alert each upkeep for every actor not protected; left out keeps it, null clears it',
   })
   @IsOptional()
   @ValidateNested()

@@ -1,5 +1,6 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 
+@ApiSchema({ description: 'How many entities were created in a month.' })
 export class MonthCountDto {
   @ApiProperty({ description: 'Month, YYYY-MM in UTC', example: '2026-10' })
   month: string;
@@ -8,6 +9,7 @@ export class MonthCountDto {
   count: number;
 }
 
+@ApiSchema({ description: 'Counts of one kind of entity: total, recent and by month.' })
 export class CollectionStatsDto {
   @ApiProperty({ description: 'Documents in the collection', example: 12 })
   total: number;

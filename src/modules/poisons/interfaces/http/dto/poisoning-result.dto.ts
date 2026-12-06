@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { ActorRoundDto } from '../../../../actor-rounds/interfaces/http/dto/actor-round.dto.js';
 import { PoisonExposureDto } from '../../../../actor-rounds/interfaces/http/dto/poison.dto.js';
 import { ResistanceModifierDto } from '../../../../psychology/interfaces/http/dto/resistance-roll.dto.js';
@@ -8,6 +8,7 @@ import type {
   ResolvePoisoningResult,
 } from '../../../application/cqrs/handlers/poisoning.handlers.js';
 
+@ApiSchema({ description: 'An actor round and the exposure it got.' })
 export class PoisonExposureResultDto {
   @ApiProperty({ type: ActorRoundDto })
   actorRound: ActorRoundDto;
@@ -23,8 +24,9 @@ export class PoisonExposureResultDto {
   }
 }
 
+@ApiSchema({ description: 'Result of a poison resistance roll.' })
 export class PoisonRrDto {
-  @ApiProperty()
+  @ApiProperty({ description: 'The roll' })
   roll: number;
 
   @ApiProperty({ description: 'Poison RR bonus used' })
@@ -36,22 +38,23 @@ export class PoisonRrDto {
   @ApiProperty({ type: [ResistanceModifierDto], description: 'Every term of the total' })
   breakdown: ResistanceModifierDto[];
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Total of the roll with its modifiers' })
   total: number;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Total needed to succeed' })
   required: number;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Whether the roll resisted' })
   resisted: boolean;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'How much the roll failed by' })
   failure: number;
 
-  @ApiProperty({ required: false, enum: ['mild', 'moderate', 'severe', 'extreme'] })
+  @ApiProperty({ description: 'Severity', required: false, enum: ['mild', 'moderate', 'severe', 'extreme'] })
   severity?: string;
 }
 
+@ApiSchema({ description: 'An actor round and the result of the resistance roll.' })
 export class ResolvePoisoningResultDto {
   @ApiProperty({ type: ActorRoundDto })
   actorRound: ActorRoundDto;
@@ -72,11 +75,12 @@ export class ResolvePoisoningResultDto {
   }
 }
 
+@ApiSchema({ description: 'What an antidote did.' })
 export class AntidoteResultDto {
   @ApiProperty({ type: ActorRoundDto })
   actorRound: ActorRoundDto;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier of the injury' })
   injuryId: string;
 
   @ApiProperty({ description: 'The antidote neutralized the poison' })

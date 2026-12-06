@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { GameAccess, GameAccessGuard } from '../../../games/interfaces/http/security/game-access.guard.js';
 import { JwtAuthGuard } from '../../../shared/infrastructure/security/jwt-auth.guard.js';
 import { ApiErrors } from '../../../shared/interfaces/http/api-errors.decorator.js';
@@ -19,7 +19,6 @@ import { FearCheckDto, GroupCheckResultDto, LeaderRollDto, MoraleCheckDto } from
 /** Fear, morale and rally checks of a group of a tactical game (workspace spec 022): game managers only; the fright levels for any reader. */
 @UseGuards(JwtAuthGuard, GameAccessGuard)
 @Controller('v1/tactical-games')
-@ApiTags('Games')
 export class GroupCheckController {
   constructor(
     private readonly commandBus: CommandBus,
@@ -29,8 +28,14 @@ export class GroupCheckController {
   @GameAccess('manage')
   @Post(':id/fear-checks')
   @HttpCode(200)
-  @ApiOkResponse({ type: GroupCheckResultDto, description: 'Success' })
-  @ApiOperation({ operationId: 'fearCheck', summary: 'Fear RR of every actor of a group' })
+  @ApiOkResponse({ type: GroupCheckResultDto, description: 'The result by actor' })
+  @ApiTags('Fear, morale and resistance')
+  @ApiOperation({
+    operationId: 'fearCheck',
+    summary: 'Check the fear of a group',
+    description: 'Resolves the fear resistance roll of every actor of a group against a fright level, and applies the result to each one.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the game' })
   @ApiErrors({ 400: 'Invalid group, leader or fright level', 404: 'Game or actor not found' })
   async fearCheck(@Param('id') id: string, @Body() dto: FearCheckDto, @CurrentUser() user: AuthenticatedUser) {
     const result = await this.commandBus.execute<FearCheckCommand, GroupCheckResult>(new FearCheckCommand(id, dto, user.id, user.roles));
@@ -41,8 +46,14 @@ export class GroupCheckController {
   @GameAccess('manage')
   @Post(':id/fear-ease')
   @HttpCode(200)
-  @ApiOkResponse({ type: FearEaseResultDto, description: 'Success' })
-  @ApiOperation({ operationId: 'fearEase', summary: 'Lift the balk and retreat of the standing members of a side' })
+  @ApiOkResponse({ type: FearEaseResultDto, description: 'The actors whose fear was eased' })
+  @ApiTags('Fear, morale and resistance')
+  @ApiOperation({
+    operationId: 'fearEase',
+    summary: 'Ease the fear of a side',
+    description: 'A side won the round: its standing members stop balking and retreating.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the game' })
   @ApiErrors({ 400: 'Game not started', 404: 'Game or side not found' })
   async fearEase(@Param('id') id: string, @Body() dto: FearEaseDto, @CurrentUser() user: AuthenticatedUser) {
     const command = new FearEaseCommand(id, dto.sideId, user.id, user.roles);
@@ -52,8 +63,14 @@ export class GroupCheckController {
   @GameAccess('manage')
   @Post(':id/morale-checks')
   @HttpCode(200)
-  @ApiOkResponse({ type: GroupCheckResultDto, description: 'Success' })
-  @ApiOperation({ operationId: 'moraleCheck', summary: 'Morale roll of the leader of a group' })
+  @ApiOkResponse({ type: GroupCheckResultDto, description: 'The result by actor' })
+  @ApiTags('Fear, morale and resistance')
+  @ApiOperation({
+    operationId: 'moraleCheck',
+    summary: 'Check the morale of a group',
+    description: 'Resolves the morale roll of the leader of a group and applies its result to the followers.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the game' })
   @ApiErrors({ 400: 'Invalid group or leader', 404: 'Game or actor not found' })
   async moraleCheck(@Param('id') id: string, @Body() dto: MoraleCheckDto, @CurrentUser() user: AuthenticatedUser) {
     const command = new MoraleCheckCommand(id, dto, user.id, user.roles);
@@ -63,8 +80,14 @@ export class GroupCheckController {
   @GameAccess('manage')
   @Post(':id/rally-checks')
   @HttpCode(200)
-  @ApiOkResponse({ type: GroupCheckResultDto, description: 'Success' })
-  @ApiOperation({ operationId: 'rallyCheck', summary: 'Rally of the frightened followers of a leader' })
+  @ApiOkResponse({ type: GroupCheckResultDto, description: 'The result by actor' })
+  @ApiTags('Fear, morale and resistance')
+  @ApiOperation({
+    operationId: 'rallyCheck',
+    summary: 'Rally the followers of a leader',
+    description: 'Resolves the roll of a leader to bring back the frightened members of its group.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the game' })
   @ApiErrors({ 400: 'Invalid group or leader, or nobody afraid', 404: 'Game or actor not found' })
   async rallyCheck(@Param('id') id: string, @Body() dto: LeaderRollDto, @CurrentUser() user: AuthenticatedUser) {
     const command = new RallyCheckCommand(id, dto, user.id, user.roles);
@@ -73,11 +96,15 @@ export class GroupCheckController {
 
   @GameAccess('read')
   @Get(':id/fright-levels')
-  @ApiOkResponse({ type: FrightLevelsDto, description: 'Success' })
+  @ApiOkResponse({ type: FrightLevelsDto, description: 'The fright levels and their thresholds' })
+  @ApiTags('Fear, morale and resistance')
   @ApiOperation({
     operationId: 'getFrightLevels',
-    summary: 'Fright levels, their modifiers and the thresholds of fallen allies (Table 14-3a), for any participant (spec 068)',
+    summary: 'List the fright levels',
+    description:
+      'Returns the fright levels with their modifiers, and how many fallen allies raise each one. Any participant of the game reads it.',
   })
+  @ApiParam({ name: 'id', description: 'Identifier of the game' })
   @ApiErrors({ 404: 'Game not found' })
   async frightLevels(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     const query = new GetFrightLevelsQuery(id, user.id, user.roles);

@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import {
   ActionAttackModifiers,
   type CalledShot,
@@ -7,6 +7,7 @@ import {
 } from '../../../domain/value-objects/action-attack-modifiers.vo.js';
 import { ATTACK_MODES, type AttackMode } from '../../../domain/services/special-maneuvers.js';
 
+@ApiSchema({ description: 'What modifies an attack against a target.' })
 export class ActionAttackModifiersDto {
   @ApiProperty({ type: String, description: 'Target actor round identifier', required: false, example: 'actor-round-003' })
   public targetId: string | undefined;
@@ -98,7 +99,7 @@ export class ActionAttackModifiersDto {
   @ApiProperty({ type: String, description: 'Fighting style ability that changes the critical', required: false })
   public styleCriticalOption: string | undefined;
 
-  @ApiProperty({ type: String, description: 'Attack mode (spec 079, A7)', required: false, enum: ATTACK_MODES, example: 'normal' })
+  @ApiProperty({ type: String, description: 'Attack mode', required: false, enum: ATTACK_MODES, example: 'normal' })
   public attackMode: AttackMode;
 
   @ApiProperty({ type: Number, nullable: true, description: "Disarm: total of the defender's roll (Table 9-7a)", required: false })
@@ -116,7 +117,7 @@ export class ActionAttackModifiersDto {
   @ApiProperty({ type: [String], description: 'Ranged attack into a melee: combatants engaged with the target (§9.7)', required: false })
   public meleeCoverActorIds: string[];
 
-  @ApiProperty({ type: Boolean, description: 'The attack is made with the flexible limb of Extra Joints (spec 079, D3)', required: false })
+  @ApiProperty({ type: Boolean, description: 'The attack is made with the flexible limb of Extra Joints', required: false })
   public extraJoints: boolean;
 
   static fromEntity(entity: ActionAttackModifiers): ActionAttackModifiersDto {

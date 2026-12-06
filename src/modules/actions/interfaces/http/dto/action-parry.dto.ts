@@ -1,3 +1,4 @@
+import { ApiSchema } from '@nestjs/swagger';
 import { ActionParry } from '../../../domain/value-objects/action-attack-parry.vo.js';
 import type { ProtectPosition } from '../../../domain/value-objects/action-attack-modifiers.vo.js';
 import type { ParryType } from '../../../domain/value-objects/parry-type.vo.js';
@@ -31,6 +32,7 @@ export class ParryBreakdownDto {
 }
 
 /** An actor who cannot parry or protect against the attack, and why (spec 051). */
+@ApiSchema({ description: 'Why a defender cannot parry an attack.' })
 export class ParryExclusionDto {
   actorId: string;
   targetActorId: string;
@@ -50,6 +52,7 @@ export class ParryExclusionDto {
   }
 }
 
+@ApiSchema({ description: 'A parry declared against an attack.' })
 export class ActionParryDto {
   id: string;
   actorId: string;

@@ -1,9 +1,10 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { IsIn, IsOptional } from 'class-validator';
 import { DeclareDefenseModeCommand } from '../../../application/cqrs/commands/declare-defense-mode.command.js';
 import { ActorRoundDefenseMode, DEFENSE_LEVELS } from '../../../domain/value-objects/actor-round-defense-mode.vo.js';
 import type { DefenseLevel } from '../../../domain/value-objects/actor-round-defense-mode.vo.js';
 
+@ApiSchema({ description: 'How an actor defends in a round: dodge and shield block.' })
 export class ActorRoundDefenseModeDto {
   @ApiProperty({ type: String, description: 'Dodge declared this round', enum: DEFENSE_LEVELS, example: 'none' })
   dodge: DefenseLevel;
@@ -12,7 +13,7 @@ export class ActorRoundDefenseModeDto {
   block: DefenseLevel;
 
   @ApiProperty({
-    description: 'Spec 079: the full dodge was declared with Adrenal Defense, without the 4 AP dodge action',
+    description: 'The full dodge was declared with Adrenal Defense, without the 4 AP dodge action',
     required: false,
   })
   adrenal?: boolean;
@@ -26,10 +27,11 @@ export class ActorRoundDefenseModeDto {
   }
 }
 
+@ApiSchema({ description: 'The dodge and shield block an actor declares.' })
 export class DeclareDefenseModeDto {
   @ApiProperty({
     type: String,
-    description: 'Dodge (full only with a 4 AP dodge action, or with Adrenal Defense since spec 079); kept when missing',
+    description: 'Dodge (full only with a 4 AP dodge action, or with Adrenal Defense); kept when missing',
     enum: DEFENSE_LEVELS,
     required: false,
   })

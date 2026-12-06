@@ -52,11 +52,11 @@ describe('rmu-api-tactical (e2e)', () => {
     expect(Object.keys(body.details).sort()).toEqual(['memory_heap', 'memory_rss', 'mongodb']);
   });
 
-  // Spec 021 [F-items-02]: the health check is public, so the OpenAPI documents it without security.
-  it('documents the health check without security', async () => {
-    const { configureOpenApi } = await import('../../src/bootstrap/openapi.js');
-    const document = configureOpenApi(app);
-    expect(document.paths['/v1/health'].get?.security).toBeUndefined();
+  // The health check is an operational endpoint: it is left out of the contract, where every operation needs a token.
+  it('documents every operation with security and leaves the health check out', async () => {
+    const { buildOpenApiDocument } = await import('../../src/bootstrap/openapi.js');
+    const document = buildOpenApiDocument(app, { uri: 'http://localhost/sso', realm: 'rmu' });
+    expect(document.paths['/v1/health']).toBeUndefined();
     expect(document.paths['/v1/tactical-games'].get?.security).toEqual([{ oauth2: [], 'access-token': [] }]);
   });
 

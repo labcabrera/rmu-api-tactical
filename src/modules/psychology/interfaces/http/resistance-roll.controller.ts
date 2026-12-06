@@ -1,6 +1,6 @@
 import { Body, Controller, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
 import { CommandBus } from '@nestjs/cqrs';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { ActorRoundAccess, ActorRoundAccessGuard } from '../../../actor-rounds/interfaces/http/security/actor-round-access.guard.js';
 import { JwtAuthGuard } from '../../../shared/infrastructure/security/jwt-auth.guard.js';
 import { ApiErrors } from '../../../shared/interfaces/http/api-errors.decorator.js';
@@ -15,18 +15,21 @@ import { ResistanceRollDto, ResistanceRollResultDto } from './dto/resistance-rol
 
 @UseGuards(JwtAuthGuard, ActorRoundAccessGuard)
 @Controller('v1/actor-rounds')
-@ApiTags('Actor Rounds')
 export class ResistanceRollController {
   constructor(private readonly commandBus: CommandBus) {}
 
   @ActorRoundAccess('act')
   @Post(':id/resistance-rolls')
   @HttpCode(200)
-  @ApiOkResponse({ type: ResistanceRollResultDto, description: 'Success' })
+  @ApiOkResponse({ type: ResistanceRollResultDto, description: 'The roll, its modifiers and its result' })
+  @ApiTags('Fear, morale and resistance')
   @ApiOperation({
     operationId: 'resistanceRoll',
-    summary: 'Resistance roll of the actor (workspace specs 022 and 040): fear, and physical',
+    summary: 'Roll a resistance roll of an actor',
+    description:
+      'Resolves a resistance roll of the actor, against fear or a physical threat, with the bonus of its sheet. Nothing is applied: a fear result is applied with its own operation.',
   })
+  @ApiParam({ name: 'id', description: 'Identifier of the actor round' })
   @ApiErrors({ 400: 'No RR bonus for the actor', 404: 'Actor round not found' })
   async resistanceRoll(@Param('id') id: string, @Body() dto: ResistanceRollDto, @CurrentUser() user: AuthenticatedUser) {
     const command = new ResistanceRollCommand(
@@ -48,11 +51,15 @@ export class ResistanceRollController {
   @ActorRoundAccess('act')
   @Post(':id/fear-effects')
   @HttpCode(200)
-  @ApiOkResponse({ type: FearEffectResultDto, description: 'Success' })
+  @ApiOkResponse({ type: FearEffectResultDto, description: 'The actor round and the fear state applied' })
+  @ApiTags('Fear, morale and resistance')
   @ApiOperation({
     operationId: 'applyFearEffect',
-    summary: 'Apply the result of an individual fear RR (spec 068): the actor keeps the worst fear state',
+    summary: 'Apply a fear result to an actor',
+    description:
+      'Applies the result of an individual fear resistance roll. The actor keeps the worst fear state between the one it had and the new one.',
   })
+  @ApiParam({ name: 'id', description: 'Identifier of the actor round' })
   @ApiErrors({ 404: 'Actor round not found' })
   async applyFearEffect(@Param('id') id: string, @Body() dto: ApplyFearEffectDto, @CurrentUser() user: AuthenticatedUser) {
     const command = new ApplyFearEffectCommand(id, dto.severity, dto.source, user.id, user.roles);

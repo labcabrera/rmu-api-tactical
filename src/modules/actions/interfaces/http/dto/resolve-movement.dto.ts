@@ -1,10 +1,11 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsBoolean, IsObject, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { ResolveMovementCommand } from '../../../application/cqrs/commands/resolve-movement.command.js';
 import { ActionMovementModifiersDto } from './action-movement.dto.js';
 import { ActionRollDto } from './action-roll.dto.js';
 
+@ApiSchema({ description: 'Data to resolve a movement.' })
 export class ResolveMovementRequestDto {
   @ApiProperty({ description: 'Movement completion phase', example: 2 })
   @IsObject()
@@ -20,7 +21,7 @@ export class ResolveMovementRequestDto {
   @IsString()
   description: string | null;
 
-  @ApiProperty({ required: false, description: 'Spec 068: resolve despite the warnings that need a confirmation (409 lists them)' })
+  @ApiProperty({ required: false, description: 'Resolve despite the warnings that need a confirmation (409 lists them)' })
   @IsOptional()
   @IsBoolean()
   confirm?: boolean;

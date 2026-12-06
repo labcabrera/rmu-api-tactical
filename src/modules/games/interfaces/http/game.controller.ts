@@ -1,23 +1,9 @@
-import {
-  Body,
-  Controller,
-  Inject,
-  Delete,
-  Get,
-  Headers,
-  HttpCode,
-  Logger,
-  Param,
-  Patch,
-  Post,
-  Query,
-  Sse,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Inject, Delete, Get, Req, HttpCode, Logger, Param, Patch, Post, Query, Sse, UseGuards } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import { type Observable, takeUntil, timer } from 'rxjs';
+import type { Request } from 'express';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
-import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../shared/infrastructure/security/jwt-auth.guard.js';
 import { Page } from '../../../shared/application/pagination/page.js';
 import { ApplyGameCommand } from '../../application/cqrs/commands/apply-game.command.js';
@@ -45,10 +31,10 @@ import { GameAccess, GameAccessGuard } from './security/game-access.guard.js';
 import { GAME_GUARD, type GameGuardPort } from '../../application/ports/game-guard.port.js';
 import { GAME_NOTIFIER, type GameNotifier, type GameStreamMessage } from '../../../shared/application/ports/game-notifier.port.js';
 import { tokenLifetimeMs } from '../../../shared/interfaces/http/token-lifetime.js';
+import { ApiCreated } from '../../../shared/interfaces/http/created-location.js';
 
 @UseGuards(JwtAuthGuard, GameAccessGuard)
 @Controller('v1/tactical-games')
-@ApiTags('Games')
 export class GameController {
   private readonly logger = new Logger(GameController.name);
 
@@ -67,23 +53,34 @@ export class GameController {
   @GameAccess('stream')
   @SkipThrottle()
   @Sse(':id/events')
+  @ApiTags('Games')
   @ApiOperation({
     operationId: 'streamGameEvents',
-    summary: 'Server-sent notices of every change of the game',
+    summary: 'Stream the notices of a game',
     description:
-      'Events `ready`, `ping` (heartbeat) and one per change: `game.updated`, `game.phase-started`, `game.round-started`, ' +
-      '`game.initiatives-rolled`, `game.finished`, `game.deleted`, `action.declared`, `action.updated`, `action.resolved`, ' +
-      '`action.deleted` and `actor-round.updated`. Their data is `{gameId, at, by, client, entity, summary}`.',
+      'A server-sent stream that tells a client something changed in the game, so it reads it again. The events are `ready`, `ping` (heartbeat) and one per change: `game.updated`, `game.phase-started`, `game.round-started`, `game.initiatives-rolled`, `game.finished`, `game.deleted`, `action.declared`, `action.updated`, `action.resolved`, `action.deleted` and `actor-round.updated`. Their data is `{gameId, at, by, client, entity, summary}` and carries no state. The stream ends when the game is deleted and when the token it was opened with expires.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the game' })
+  @ApiOkResponse({
+    description: 'The stream of notices',
+    content: { 'text/event-stream': { schema: { type: 'string', description: 'Server-sent events' } } },
   })
   @ApiErrors({ 404: 'Game not found' })
-  events(@Param('id') id: string, @Headers('authorization') authorization?: string): Observable<GameStreamMessage> {
-    return this.notifier.stream(id).pipe(takeUntil(timer(tokenLifetimeMs(authorization))));
+  events(@Param('id') id: string, @Req() request: Request): Observable<GameStreamMessage> {
+    return this.notifier.stream(id).pipe(takeUntil(timer(tokenLifetimeMs(request.headers.authorization))));
   }
 
   @GameAccess('read')
   @Get(':id')
-  @ApiOkResponse({ type: GameDto, description: 'Success' })
-  @ApiOperation({ operationId: 'findGameById', summary: 'Find game by id' })
+  @ApiOkResponse({ type: GameDto, description: 'The game, as the caller sees it' })
+  @ApiTags('Games')
+  @ApiOperation({
+    operationId: 'findGameById',
+    summary: 'Get a game',
+    description:
+      'Returns a tactical game with its factions, actors and sides, the round and phase in progress and, once finished, its outcome. `access` tells what the caller may do in it.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the game' })
   @ApiErrors({ 404: 'Game not found' })
   async findById(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     this.logger.debug(`Find game << ${id}`);
@@ -93,9 +90,14 @@ export class GameController {
   }
 
   @Get('')
-  @ApiOkResponse({ type: GamePageDto, description: 'Success' })
+  @ApiOkResponse({ type: GamePageDto, description: 'A page of games' })
   @ApiErrors()
-  @ApiOperation({ operationId: 'findGames', summary: 'Find games by RSQL' })
+  @ApiTags('Games')
+  @ApiOperation({
+    operationId: 'findGames',
+    summary: 'Search games',
+    description: 'Returns a page of the tactical games the caller takes part in, filtered by an RSQL expression and sorted.',
+  })
   async find(@Query() dto: GamePagedQueryDto, @CurrentUser() user: AuthenticatedUser) {
     this.logger.debug(`Find games << ${JSON.stringify(dto)}`);
     const query = new GetGamesQuery(dto.q, dto.page, dto.size, user.id, user.roles, dto.sort);
@@ -107,8 +109,14 @@ export class GameController {
   @GameAccess('create')
   @Post('')
   @ApiBody({ type: CreateGameDto })
-  @ApiOperation({ operationId: 'createGame', summary: 'Create a new game' })
-  @ApiOkResponse({ type: GameDto, description: 'Success' })
+  @ApiTags('Games')
+  @ApiOperation({
+    operationId: 'createGame',
+    summary: 'Create a game',
+    description:
+      'Creates a tactical game for a campaign, with its factions, actors and environment. The game starts as `created` and is played from its first round. Only a game master of the campaign creates it.',
+  })
+  @ApiCreated(GameDto, 'The game created')
   @ApiErrors({ 400: 'Bad request, invalid data' })
   async create(@Body() dto: CreateGameDto, @CurrentUser() user: AuthenticatedUser) {
     this.logger.debug(`Create game << ${JSON.stringify(dto)}`);
@@ -119,8 +127,15 @@ export class GameController {
 
   @GameAccess('manage')
   @Patch(':id')
-  @ApiOperation({ operationId: 'updateGame', summary: 'Update game' })
-  @ApiOkResponse({ type: GameDto, description: 'Success' })
+  @ApiTags('Games')
+  @ApiOperation({
+    operationId: 'updateGame',
+    summary: 'Update a game',
+    description:
+      'Changes the name, description, image and environment of a game. Some settings, such as the fear rules, can only change before the first round.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the game' })
+  @ApiOkResponse({ type: GameDto, description: 'The game, as the caller sees it' })
   @ApiErrors()
   async updateSettings(@Param('id') id: string, @Body() dto: UpdateGameDto, @CurrentUser() user: AuthenticatedUser) {
     this.logger.debug(`Update game << ${JSON.stringify(dto)}`);
@@ -133,7 +148,15 @@ export class GameController {
   @Delete(':id')
   @HttpCode(204)
   @ApiErrors()
-  @ApiOperation({ operationId: 'deleteGame', summary: 'Delete game by id' })
+  @ApiNoContentResponse({ description: 'The game was deleted' })
+  @ApiTags('Games')
+  @ApiOperation({
+    operationId: 'deleteGame',
+    summary: 'Delete a game',
+    description:
+      'Deletes a game with its rounds and actions. The characters keep the state they had before the game unless its outcome was applied.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the game' })
   async delete(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     this.logger.debug(`Delete game << ${id}`);
     const command = new DeleteGameCommand(id, user.id, user.roles);
@@ -143,8 +166,15 @@ export class GameController {
   @GameAccess('manage')
   @Post(':id/rounds/start')
   @HttpCode(200)
-  @ApiOperation({ operationId: 'startRound', summary: 'Start a new round for a game' })
-  @ApiOkResponse({ type: GameDto, description: 'Success' })
+  @ApiTags('Games')
+  @ApiOperation({
+    operationId: 'startRound',
+    summary: 'Start the next round',
+    description:
+      'Closes the round in progress and starts the next one: each actor gets a new round with what carries over (effects, injuries, actions that go on). The first round takes the game to `in_progress`.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the game' })
+  @ApiOkResponse({ type: GameDto, description: 'The game, as the caller sees it' })
   @ApiErrors()
   async startRound(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     this.logger.debug(`Start round for game << ${id}`);
@@ -156,8 +186,14 @@ export class GameController {
   @GameAccess('manage')
   @Post(':id/phases/start')
   @HttpCode(200)
-  @ApiOperation({ operationId: 'startPhase', summary: 'Start a new phase for a game' })
-  @ApiOkResponse({ type: GameDto, description: 'Success' })
+  @ApiTags('Games')
+  @ApiOperation({
+    operationId: 'startPhase',
+    summary: 'Start the next phase',
+    description: 'Moves the round to its next phase, where the actors spend their action points of that phase.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the game' })
+  @ApiOkResponse({ type: GameDto, description: 'The game, as the caller sees it' })
   @ApiErrors()
   async startPhase(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     this.logger.debug(`Start phase for game << ${id}`);
@@ -169,8 +205,14 @@ export class GameController {
   @GameAccess('manage')
   @Post(':id/initiatives/randomize')
   @HttpCode(200)
-  @ApiOperation({ operationId: 'randomizeInitiatives', summary: 'Randomize undeclared initiatives' })
-  @ApiOkResponse({ type: GameDto, description: 'Success' })
+  @ApiTags('Games')
+  @ApiOperation({
+    operationId: 'randomizeInitiatives',
+    summary: 'Roll the missing initiatives',
+    description: 'Rolls the initiative of every actor that has not declared it in the round in progress.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the game' })
+  @ApiOkResponse({ type: GameDto, description: 'The game, as the caller sees it' })
   @ApiErrors()
   async randomizeInitiatives(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     this.logger.debug(`Randomize initiatives for game << ${id}`);
@@ -181,8 +223,15 @@ export class GameController {
 
   @GameAccess('read')
   @Get(':id/finish-preview')
-  @ApiOkResponse({ type: FinishPreviewDto, description: 'Success' })
-  @ApiOperation({ operationId: 'getFinishPreview', summary: 'Outcome the game would finish with, and the characters at risk' })
+  @ApiOkResponse({ type: FinishPreviewDto, description: 'The outcome by character and the actors at risk' })
+  @ApiTags('Games')
+  @ApiOperation({
+    operationId: 'getFinishPreview',
+    summary: 'Preview the end of a game',
+    description:
+      'Returns the outcome the game would finish with for each character, and the actors whose fate has to be decided first because they are dying or missing.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the game' })
   @ApiErrors({ 404: 'Game not found' })
   async finishPreview(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     const preview = await this.queryBus.execute<GetFinishPreviewQuery, FinishPreview>(new GetFinishPreviewQuery(id, user.id, user.roles));
@@ -197,8 +246,15 @@ export class GameController {
   @Post(':id/finish')
   @HttpCode(200)
   @ApiBody({ type: FinishGameDto })
-  @ApiOperation({ operationId: 'finishGame', summary: 'Finish a game in progress (spec 013)' })
-  @ApiOkResponse({ type: GameDto, description: 'Success' })
+  @ApiTags('Games')
+  @ApiOperation({
+    operationId: 'finishGame',
+    summary: 'Finish a game',
+    description:
+      'Ends a game in progress and stores its outcome: the hits, injuries, fatigue and items each character leaves with. The fate of every actor at risk has to be given.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the game' })
+  @ApiOkResponse({ type: GameDto, description: 'The game, as the caller sees it' })
   @ApiErrors({ 400: 'err-finish-fate-required (details.atRisk), err-game-not-in-progress', 409: 'err-game-finished' })
   async finish(@Param('id') id: string, @Body() dto: FinishGameDto, @CurrentUser() user: AuthenticatedUser) {
     const command = new FinishGameCommand(id, dto.fates || [], user.id, user.roles);
@@ -209,8 +265,15 @@ export class GameController {
   @GameAccess('manage')
   @Post(':id/apply')
   @HttpCode(200)
-  @ApiOperation({ operationId: 'applyGame', summary: 'Apply the outcome of a finished game to the strategic characters (spec 013)' })
-  @ApiOkResponse({ type: GameDto, description: 'Success: outcome.characters[].appliedAt or error' })
+  @ApiTags('Games')
+  @ApiOperation({
+    operationId: 'applyGame',
+    summary: 'Apply the outcome of a game',
+    description:
+      'Takes the outcome of a finished game to the characters of the campaign. Each character records when it was applied or the error it gave, so the operation can be repeated for the ones that failed.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the game' })
+  @ApiOkResponse({ type: GameDto, description: 'The game, with the result by character in its outcome' })
   @ApiErrors({ 400: 'err-game-not-finished', 409: 'err-outcome-already-applied' })
   async applyOutcome(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     const command = new ApplyGameCommand(id, user.id, user.roles);

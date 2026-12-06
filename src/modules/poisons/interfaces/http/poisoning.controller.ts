@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
 import { CommandBus } from '@nestjs/cqrs';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { ActorRound } from '../../../actor-rounds/domain/aggregates/actor-round.js';
 import { ActorRoundDto } from '../../../actor-rounds/interfaces/http/dto/actor-round.dto.js';
 import { CreatePoisoningDto, GiveAntidoteDto, ResolvePoisoningDto } from '../../../actor-rounds/interfaces/http/dto/poison.dto.js';
@@ -21,18 +21,24 @@ import type {
   ResolvePoisoningResult,
 } from '../../application/cqrs/handlers/poisoning.handlers.js';
 import { AntidoteResultDto, PoisonExposureResultDto, ResolvePoisoningResultDto } from './dto/poisoning-result.dto.js';
+import { ApiCreated } from '../../../shared/interfaces/http/created-location.js';
 
 /** Poisonings of an actor (workspace spec 042): exposure, poison RR and antidote. */
 @UseGuards(JwtAuthGuard, ActorRoundAccessGuard)
 @Controller('v1/actor-rounds')
-@ApiTags('Actor Rounds')
 export class PoisoningController {
   constructor(private readonly commandBus: CommandBus) {}
 
   @ActorRoundAccess('act')
   @Post(':id/poisonings')
-  @ApiOkResponse({ type: PoisonExposureResultDto, description: 'Success' })
-  @ApiOperation({ operationId: 'createPoisoning', summary: 'A poison reaches the actor: it waits for its RR (spec 042)' })
+  @ApiCreated(PoisonExposureResultDto, 'The actor round and the exposure', created => `actor-rounds/${created.params.id}`)
+  @ApiTags('Actor health')
+  @ApiOperation({
+    operationId: 'createPoisoning',
+    summary: 'Expose an actor to a poison',
+    description: 'A poison reaches the actor. The exposure waits for its resistance roll, which decides whether the actor is poisoned.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the actor round' })
   @ApiErrors({ 404: 'Actor round not found' })
   async create(@Param('id') id: string, @Body() dto: CreatePoisoningDto, @CurrentUser() user: AuthenticatedUser) {
     const command = new CreatePoisoningCommand(id, { ...dto.poison }, user.id, user.roles);
@@ -43,8 +49,15 @@ export class PoisoningController {
   @ActorRoundAccess('act')
   @Post(':id/poisonings/:exposureId/resolve')
   @HttpCode(200)
-  @ApiOkResponse({ type: ResolvePoisoningResultDto, description: 'Success' })
-  @ApiOperation({ operationId: 'resolvePoisoning', summary: 'Poison RR of an exposure; a failure poisons the actor (spec 042)' })
+  @ApiOkResponse({ type: ResolvePoisoningResultDto, description: 'The actor round and the result of the roll' })
+  @ApiTags('Actor health')
+  @ApiOperation({
+    operationId: 'resolvePoisoning',
+    summary: 'Resolve a poison exposure',
+    description: 'Resolves the resistance roll of an exposure. A failure poisons the actor, with the injury and the effects of the poison.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the actor round' })
+  @ApiParam({ name: 'exposureId', description: 'Identifier of the poison exposure' })
   @ApiErrors({ 400: 'No poison RR bonus for the actor', 404: 'Actor round or exposure not found' })
   async resolve(
     @Param('id') id: string,
@@ -59,8 +72,15 @@ export class PoisoningController {
 
   @ActorRoundAccess('act')
   @Delete(':id/poisonings/:exposureId')
-  @ApiOkResponse({ type: ActorRoundDto, description: 'Success' })
-  @ApiOperation({ operationId: 'dismissPoisoning', summary: 'Drop a poison exposure without an RR (game master)' })
+  @ApiOkResponse({ type: ActorRoundDto, description: 'The actor round after the change' })
+  @ApiTags('Actor health')
+  @ApiOperation({
+    operationId: 'dismissPoisoning',
+    summary: 'Dismiss a poison exposure',
+    description: 'Drops an exposure without a resistance roll.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the actor round' })
+  @ApiParam({ name: 'exposureId', description: 'Identifier of the poison exposure' })
   @ApiErrors({ 404: 'Actor round or exposure not found' })
   async dismiss(@Param('id') id: string, @Param('exposureId') exposureId: string, @CurrentUser() user: AuthenticatedUser) {
     const command = new DismissPoisoningCommand(id, exposureId, user.id, user.roles);
@@ -71,8 +91,15 @@ export class PoisoningController {
   @ActorRoundAccess('act')
   @Post(':id/injuries/:injuryId/antidote')
   @HttpCode(200)
-  @ApiOkResponse({ type: AntidoteResultDto, description: 'Success' })
-  @ApiOperation({ operationId: 'giveAntidote', summary: 'Give an antidote for a poisoning (spec 042)' })
+  @ApiOkResponse({ type: AntidoteResultDto, description: 'The actor round and what the antidote did' })
+  @ApiTags('Actor health')
+  @ApiOperation({
+    operationId: 'giveAntidote',
+    summary: 'Give an antidote',
+    description: 'Gives an antidote for a poisoning of the actor. No dose is spent in the campaign.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the actor round' })
+  @ApiParam({ name: 'injuryId', description: 'Identifier of the injury' })
   @ApiErrors({ 400: 'The injury is not a poisoning', 404: 'Actor round or injury not found' })
   async antidote(
     @Param('id') id: string,

@@ -1,6 +1,6 @@
 import { Body, Controller, Logger, Param, Patch, UseGuards } from '@nestjs/common';
 import { CommandBus } from '@nestjs/cqrs';
-import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../shared/infrastructure/security/jwt-auth.guard.js';
 import { ApplyAttackCommand } from '../../application/cqrs/commands/apply-attack.command.js';
 import { DeclareParryCommand } from '../../application/cqrs/commands/declare-parry.command.js';
@@ -22,7 +22,6 @@ import { ActionAccess, ActionAccessGuard } from './security/action-access.guard.
 
 @UseGuards(JwtAuthGuard, ActionAccessGuard)
 @Controller('v1/actions')
-@ApiTags('Actions')
 export class AttackController {
   private readonly logger = new Logger(AttackController.name);
 
@@ -31,8 +30,15 @@ export class AttackController {
   @ActionAccess('act')
   @Patch(':id/attack/prepare')
   @ApiBody({ type: PrepareAttackDto })
-  @ApiOperation({ operationId: 'prepareAttack', summary: 'Prepare attack' })
-  @ApiOkResponse({ type: ActionDto, description: 'Success' })
+  @ApiTags('Attacks')
+  @ApiOperation({
+    operationId: 'prepareAttack',
+    summary: 'Prepare an attack',
+    description:
+      'Sets the targets of an attack and what modifies it: the weapon, the offensive bonus kept for parrying, the position, cover and other modifiers. The attack then waits for the parries of the defenders.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the action' })
+  @ApiOkResponse({ type: ActionDto, description: 'The action after the step' })
   @ApiErrors({ 400: 'Bad request, invalid data' })
   async prepareAttack(@Param('id') id: string, @Body() dto: PrepareAttackDto, @CurrentUser() user: AuthenticatedUser) {
     this.logger.debug(`Preparing attack: ${JSON.stringify(dto)} for user ${user.id}`);
@@ -44,8 +50,15 @@ export class AttackController {
   @ActionAccess('participate')
   @Patch(':id/attack/parry')
   @ApiBody({ type: DeclareParryDto })
-  @ApiOperation({ operationId: 'declareParry', summary: 'Declare the parries and the Shield maneuvers of the defenders (spec 077)' })
-  @ApiOkResponse({ type: ActionDto, description: 'Success' })
+  @ApiTags('Attacks')
+  @ApiOperation({
+    operationId: 'declareParry',
+    summary: 'Declare the parries',
+    description:
+      'The defenders of an attack declare how much they parry and their shield maneuvers. A participant of the game declares for its own actors.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the action' })
+  @ApiOkResponse({ type: ActionDto, description: 'The action after the step' })
   @ApiErrors({ 400: 'Bad request, invalid data; err-shield-maneuver-not-needed' })
   async declareParry(@Param('id') id: string, @Body() dto: DeclareParryDto, @CurrentUser() user: AuthenticatedUser) {
     this.logger.debug(`Declaring parry: ${JSON.stringify(dto)} for user ${user.id}`);
@@ -57,8 +70,15 @@ export class AttackController {
   @ActionAccess('act')
   @Patch(':id/attack/roll')
   @ApiBody({ type: UpdateAttackRollDto })
-  @ApiOperation({ operationId: 'updateAttackRoll', summary: 'Update attack roll' })
-  @ApiOkResponse({ type: ActionDto, description: 'Success' })
+  @ApiTags('Attacks')
+  @ApiOperation({
+    operationId: 'updateAttackRoll',
+    summary: 'Set the attack roll',
+    description:
+      'Stores the roll of an attack against a target and reads its result from the attack table: hits and, if any, the critical or fumble to roll.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the action' })
+  @ApiOkResponse({ type: ActionDto, description: 'The action after the step' })
   @ApiErrors({ 400: 'Bad request, invalid data; err-shield-maneuver-required while a Shield maneuver is pending' })
   async updateAttackRoll(@Param('id') id: string, @Body() dto: UpdateAttackRollDto, @CurrentUser() user: AuthenticatedUser) {
     this.logger.debug(`Updating attack roll: ${JSON.stringify(dto)} for user ${user.id}`);
@@ -70,8 +90,14 @@ export class AttackController {
   @ActionAccess('act')
   @Patch(':id/attack/critical-roll')
   @ApiBody({ type: UpdateCriticalRollDto })
-  @ApiOperation({ operationId: 'updateCriticalRoll', summary: 'Update critical roll' })
-  @ApiOkResponse({ type: ActionDto, description: 'Success' })
+  @ApiTags('Attacks')
+  @ApiOperation({
+    operationId: 'updateCriticalRoll',
+    summary: 'Set a critical roll',
+    description: 'Stores the roll of a critical of an attack and reads its result from the critical table.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the action' })
+  @ApiOkResponse({ type: ActionDto, description: 'The action after the step' })
   @ApiErrors({ 400: 'Bad request, invalid data' })
   async updateCriticalRoll(@Param('id') id: string, @Body() dto: UpdateCriticalRollDto, @CurrentUser() user: AuthenticatedUser) {
     this.logger.debug(`Updating critical roll: ${JSON.stringify(dto)} for user ${user.id}`);
@@ -83,8 +109,14 @@ export class AttackController {
   @ActionAccess('act')
   @Patch(':id/attack/fumble-roll')
   @ApiBody({ type: UpdateFumbleRollDto })
-  @ApiOperation({ operationId: 'updateFumbleRoll', summary: 'Update fumble roll' })
-  @ApiOkResponse({ type: ActionDto, description: 'Success' })
+  @ApiTags('Attacks')
+  @ApiOperation({
+    operationId: 'updateFumbleRoll',
+    summary: 'Set a fumble roll',
+    description: 'Stores the roll of a fumble of an attack and reads its result from the fumble table.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the action' })
+  @ApiOkResponse({ type: ActionDto, description: 'The action after the step' })
   @ApiErrors({ 400: 'Bad request, invalid data' })
   async updateFumbleRoll(@Param('id') id: string, @Body() dto: UpdateFumbleRollDto, @CurrentUser() user: AuthenticatedUser) {
     this.logger.debug(`Updating fumble roll: ${JSON.stringify(dto)} for user ${user.id}`);
@@ -95,8 +127,14 @@ export class AttackController {
 
   @ActionAccess('act')
   @Patch(':id/attack/apply')
-  @ApiOperation({ operationId: 'applyAttack', summary: 'Apply attack' })
-  @ApiOkResponse({ type: ActionDto, description: 'Success' })
+  @ApiTags('Attacks')
+  @ApiOperation({
+    operationId: 'applyAttack',
+    summary: 'Apply an attack',
+    description: 'Applies the results of an attack to its targets (hits, injuries and effects) and completes the action.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the action' })
+  @ApiOkResponse({ type: ActionDto, description: 'The action after the step' })
   @ApiErrors({ 400: 'Bad request, invalid data' })
   async applyAttack(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     this.logger.debug(`Applying attack ${id} for user ${user.id}`);

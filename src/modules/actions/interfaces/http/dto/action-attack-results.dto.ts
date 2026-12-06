@@ -108,21 +108,21 @@ export class ActionAttackResultsDto {
   @ApiProperty({
     type: DamageAdjustmentDto,
     required: false,
-    description: 'Spec 075: present when the attack size scaled the damage; `attackTableEntry.damage` is the scaled one',
+    description: 'Present when the attack size scaled the damage; `attackTableEntry.damage` is the scaled one',
   })
   damageAdjustment?: DamageAdjustmentDto;
 
   @ApiProperty({
     type: SeverityAdjustmentDto,
     required: false,
-    description: 'Spec 075: present when some size step moved the critical severity (§9.4, T-3.1d, T-3.1e)',
+    description: 'Present when some size step moved the critical severity (§9.4, T-3.1d, T-3.1e)',
   })
   severityAdjustment?: SeverityAdjustmentDto;
 
   @ApiProperty({
     type: SubdualAdjustmentDto,
     required: false,
-    description: 'Spec 079: present on a subdual attack; the hits and critical of the table before halving and the subdual type',
+    description: 'Present on a subdual attack; the hits and critical of the table before halving and the subdual type',
   })
   subdualAdjustment?: SubdualAdjustmentDto;
 

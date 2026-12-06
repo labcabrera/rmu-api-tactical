@@ -11,7 +11,7 @@ export class AttackRangeDto {
   @ApiProperty({ description: 'Bonus for this range', example: 5 })
   bonus: number;
 
-  @ApiProperty({ description: 'Part of the bonus given by Deadeye (spec 079, D1)', example: 10, required: false })
+  @ApiProperty({ description: 'Part of the bonus given by Deadeye', example: 10, required: false })
   traitBonus?: number;
 
   static fromEntity(range: AttackRange): AttackRangeDto {

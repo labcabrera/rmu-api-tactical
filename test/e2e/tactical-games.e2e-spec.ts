@@ -302,6 +302,29 @@ describe('factions and actors', () => {
     expect((removed.body as GameBody).factions).not.toContain('Orcs');
   });
 
+  // The lists of a DELETE go in the query; a body, as older clients send it, is still read.
+  it('removes factions and actors named in the query', async () => {
+    const game = await createGame();
+    await as('owner').post(`/v1/tactical-games/${game.id}/factions`, { factions: ['Orcs', 'faction-2'] });
+    await as('owner').post(`/v1/tactical-games/${game.id}/actors`, { actors: [{ id: 'boromir', type: 'character' }] });
+
+    const actors = await as('owner').delete(`/v1/tactical-games/${game.id}/actors?actors=boromir`);
+    expect(actors.status).toBe(200);
+    expect((actors.body as GameBody).actors.map(a => a.id)).toEqual(['aragorn']);
+
+    const factions = await as('owner').delete(`/v1/tactical-games/${game.id}/factions?factions=Orcs,faction-2`);
+    expect(factions.status).toBe(200);
+    expect((factions.body as GameBody).factions).toEqual(['faction-1']);
+  });
+
+  it('rejects a removal that names nothing', async () => {
+    const game = await createGame();
+    const actors = await as('owner').delete(`/v1/tactical-games/${game.id}/actors`);
+    expect(actors.status).toBe(400);
+    const factions = await as('owner').delete(`/v1/tactical-games/${game.id}/factions`, { factions: [] });
+    expect(factions.status).toBe(400);
+  });
+
   it('adds and removes actors', async () => {
     const game = await createGame();
     await as('owner').post(`/v1/tactical-games/${game.id}/factions`, { factions: ['faction-2'] });

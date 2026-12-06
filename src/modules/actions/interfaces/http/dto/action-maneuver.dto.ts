@@ -1,9 +1,10 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { ActionManeuver } from '../../../domain/value-objects/action-maneuver.vo.js';
 import { ActionManeuverModifiersDto } from './action-maneuver-modifiers.dto.js';
 import { ActionManeuverResultDto } from './action-maneuver-result.dto.js';
 import { ActionRollDto } from './action-roll.dto.js';
 
+@ApiSchema({ description: 'Detail of a maneuver action.' })
 export class ActionManeuverDto {
   modifiers: ActionManeuverModifiersDto;
   roll?: ActionRollDto;

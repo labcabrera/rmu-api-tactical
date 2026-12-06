@@ -1,12 +1,18 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import type { ActorRoundAlertStatus } from '../../../domain/value-objects/actor-round-alert-status.vo.js';
 import type { ActorRoundAlertType } from '../../../domain/value-objects/actor-round-alert-type.vo.js';
 import { ActorRoundAlert, type AlertResult, type ReactionTraitId } from '../../../domain/value-objects/actor-round-alert.vo.js';
 import type { GamePhase } from '../../../../games/domain/value-objects/game-phase.vo.js';
 
 /** Workspace spec 076: the reaction a `reaction-available` alert offers. */
+@ApiSchema({ description: 'A reaction a talent offers to an actor.' })
 export class ReactionAlertDto {
-  @ApiProperty({ type: String, enum: ['riposte', 'opportunistic-strike'], example: 'riposte' })
+  @ApiProperty({
+    description: 'Identifier of the talent or flaw',
+    type: String,
+    enum: ['riposte', 'opportunistic-strike'],
+    example: 'riposte',
+  })
   traitId: ReactionTraitId;
 
   @ApiProperty({ description: 'Action that triggered the reaction' })
@@ -18,7 +24,7 @@ export class ReactionAlertDto {
   @ApiProperty({ type: Number, nullable: true, description: 'Fixed OB of the attack (Riposte); null: the OB of the actor', example: 15 })
   obOverride: number | null;
 
-  @ApiProperty({ example: 1 })
+  @ApiProperty({ description: 'Round the reaction is offered in', example: 1 })
   round: number;
 
   @ApiProperty({ type: String, description: 'Game phase it was raised in: it expires when the phase ends', example: 'phase_2' })
@@ -26,6 +32,7 @@ export class ReactionAlertDto {
 }
 import { ActorRoundAlertModifierDto } from './actor-round-alert-modifier.dto.js';
 
+@ApiSchema({ description: 'Something an actor has pending to resolve.' })
 export class ActorRoundAlertDto {
   @ApiProperty({ description: 'Alert identifier', example: 'a1b2c3d4-e5f6-7g8h-9i0j-k1l2m3n4o5p6' })
   id: string;
@@ -46,31 +53,31 @@ export class ActorRoundAlertDto {
   @ApiProperty({ type: String, description: 'Status of the alert', enum: ['pending', 'resolved', 'expired'], example: 'pending' })
   status: ActorRoundAlertStatus;
 
-  @ApiProperty({ type: ReactionAlertDto, required: false, description: 'Reaction of a reaction-available alert (spec 076)' })
+  @ApiProperty({ type: ReactionAlertDto, required: false, description: 'Reaction of a reaction-available alert' })
   reaction?: ReactionAlertDto;
 
-  @ApiProperty({ type: Number, required: false, description: 'Round the alert was raised in (workspace spec 087)', example: 2 })
+  @ApiProperty({ type: Number, required: false, description: 'Round the alert was raised in', example: 2 })
   raisedRound?: number;
 
-  @ApiProperty({ type: Number, required: false, description: 'Round it was resolved in (workspace spec 087)', example: 2 })
+  @ApiProperty({ type: Number, required: false, description: 'Round it was resolved in', example: 2 })
   resolvedRound?: number;
 
   @ApiProperty({
     type: Number,
     required: false,
     nullable: true,
-    description: 'Phase it was resolved in: 0 before the action phases, 1-4, 5 the upkeep; null when unknown (spec 087)',
+    description: 'Phase it was resolved in: 0 before the action phases, 1-4, 5 the upkeep; null when unknown',
     example: 3,
   })
   resolvedPhase?: number | null;
 
-  @ApiProperty({ type: String, required: false, description: 'When it was resolved (workspace spec 087)' })
+  @ApiProperty({ type: String, required: false, description: 'When it was resolved' })
   resolvedAt?: string;
 
   @ApiProperty({
     type: Object,
     required: false,
-    description: 'What it left, for the round log (workspace spec 087): outcome, roll, total, text and values of its kind',
+    description: 'What it left, for the round log: outcome, roll, total, text and values of its kind',
     example: { outcome: 'partial-success', roll: 64, total: 78, text: 'arming-sword', values: { damage: -5 } },
   })
   result?: AlertResult;

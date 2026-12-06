@@ -36,6 +36,8 @@ jobs:
       # Unit and e2e suites together: the coverage thresholds count both (spec 018).
       - run: pnpm test:cov
       - run: pnpm run build
+      # The committed OpenAPI contract is the one the code generates.
+      - run: node scripts/export-openapi.mjs --check
 
   docker:
     runs-on: ubuntu-latest

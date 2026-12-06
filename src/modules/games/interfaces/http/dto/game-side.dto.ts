@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsArray, IsInt, IsOptional, IsString, Min, ValidateNested } from 'class-validator';
 import { SetGameSidesCommand } from '../../../application/cqrs/commands/set-game-sides.command.js';
@@ -8,6 +8,7 @@ import type { GameSide } from '../../../domain/value-objects/game-side.vo.js';
  * A side of the game (workspace spec 100): factions that fight together. The id pattern, the name length and the
  * partition are checked by the domain, so they answer `err-sides-invalid`.
  */
+@ApiSchema({ description: 'A side of a game: the factions that fight together, and its leader.' })
 export class GameSideDto {
   @ApiProperty({ description: 'Side id, `[A-Za-z0-9_-]`, 1 to 64 characters', example: 'fellowship' })
   @IsString()
@@ -48,6 +49,7 @@ export class GameSideDto {
 }
 
 /** `PUT v1/tactical-games/:id/sides` (workspace spec 100): every side at once; an empty list goes back to one per faction. */
+@ApiSchema({ description: 'Every side of a game.' })
 export class SetGameSidesDto {
   @ApiProperty({ type: [GameSideDto], description: 'Every side of the game: an exact partition of its factions' })
   @IsArray()

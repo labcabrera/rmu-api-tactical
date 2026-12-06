@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, Min, ValidateIf } from 'class-validator';
 import { TEMPERATURE_KINDS, type TemperatureKind } from '../../../domain/services/environment-rules.js';
@@ -20,8 +20,9 @@ const isAttack = (dto: ResolveHazardDto) => dto.kind !== 'extreme-temperature';
  * Workspace spec 077, decision D2: a fall or a falling object the game master resolves on the actor. Workspace spec 079,
  * C3: an extreme temperature, with its kind and its °C or a severity, and no distance or roll.
  */
+@ApiSchema({ description: 'A fall or a falling object to resolve.' })
 export class ResolveHazardDto {
-  @ApiProperty({ type: String, enum: HAZARD_KINDS, example: 'fall' })
+  @ApiProperty({ description: 'Fall or falling object', type: String, enum: HAZARD_KINDS, example: 'fall' })
   @IsIn(HAZARD_KINDS)
   kind: HazardKind;
 
@@ -83,7 +84,7 @@ export class ResolveHazardDto {
   @IsInt()
   db?: number | null;
 
-  @ApiPropertyOptional({ type: String, nullable: true, example: 'Pushed off the rampart' })
+  @ApiPropertyOptional({ description: 'Note of the game master', type: String, nullable: true, example: 'Pushed off the rampart' })
   @IsOptional()
   @IsString()
   note?: string | null;
@@ -128,7 +129,7 @@ export class ResolveHazardDto {
   @ApiPropertyOptional({
     type: String,
     nullable: true,
-    description: 'The knocked-back alert of the actor it resolves (spec 079): its severity caps the critical of the hazard',
+    description: 'The knocked-back alert of the actor it resolves: its severity caps the critical of the hazard',
   })
   @IsOptional()
   @IsString()
@@ -161,86 +162,90 @@ export class ResolveHazardDto {
   }
 }
 
+@ApiSchema({ description: 'A critical of a hazard.' })
 export class HazardCriticalDto implements HazardCritical {
-  @ApiProperty({ example: 'I' })
+  @ApiProperty({ description: 'Type of the critical', example: 'I' })
   criticalType: string;
 
-  @ApiProperty({ example: 'E' })
+  @ApiProperty({ description: 'Severity of the critical', example: 'E' })
   criticalSeverity: string;
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ description: 'The roll', type: Number, nullable: true })
   roll: number | null;
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ description: 'Hits of the critical', type: Number, nullable: true })
   damage: number | null;
 
-  @ApiProperty({ type: String, nullable: true })
+  @ApiProperty({ description: 'Text of the result', type: String, nullable: true })
   text: string | null;
 
-  @ApiProperty({ type: String, nullable: true })
+  @ApiProperty({ description: 'Part of the body', type: String, nullable: true })
   location: string | null;
 
   @ApiProperty({ type: String, nullable: true, description: 'The critical alert left when it was not rolled' })
   alertId: string | null;
 }
 
+@ApiSchema({ description: 'The critical extreme temperature causes.' })
 export class HazardTemperatureDto implements HazardTemperature {
-  @ApiProperty({ type: String, enum: TEMPERATURE_KINDS })
+  @ApiProperty({ description: 'Heat or cold', type: String, enum: TEMPERATURE_KINDS })
   kind: TemperatureKind;
 
   @ApiProperty({ type: Number, nullable: true, description: '°C given; null when the severity was given' })
   celsius: number | null;
 
-  @ApiProperty({ example: 'O' })
+  @ApiProperty({ description: 'Type of the critical', example: 'O' })
   criticalType: string;
 
-  @ApiProperty({ type: String, enum: ['table', 'given'] })
+  @ApiProperty({ description: 'What sets the severity', type: String, enum: ['table', 'given'] })
   severitySource: 'table' | 'given';
 }
 
+@ApiSchema({ description: 'Something that raises or lowers the severity of a critical.' })
 export class SeverityStepDto {
-  @ApiProperty({ example: 'attack-size' })
+  @ApiProperty({ description: 'What moves the severity', example: 'attack-size' })
   key: string;
 
-  @ApiProperty({ example: 3 })
+  @ApiProperty({ description: 'Steps it moves the severity', example: 3 })
   value: number;
 }
 
+@ApiSchema({ description: 'A fall or a falling object an actor suffered, and its result.' })
 export class ActorRoundHazardDto {
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier' })
   id: string;
 
-  @ApiProperty({ type: String, enum: HAZARD_KINDS })
+  @ApiProperty({ description: 'Fall or falling object', type: String, enum: HAZARD_KINDS })
   kind: HazardKind;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Round of the game' })
   round: number;
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ description: 'Phase of the round', type: Number, nullable: true })
   phase: number | null;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Distance fallen, in feet' })
   distanceFeet: number;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Whether the actor jumped' })
   deliberate: boolean;
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ description: 'Height of the actor, in feet', type: Number, nullable: true })
   heightFeet: number | null;
 
-  @ApiProperty({ type: String, nullable: true })
+  @ApiProperty({ description: 'Identifier of the maneuver that controlled the fall', type: String, nullable: true })
   fallControlActionId: string | null;
 
   @ApiProperty({ description: 'Severity steps of the fall control: +1, 0, -1 or -2' })
   fallControlSteps: number;
 
-  @ApiProperty({ type: String, nullable: true })
+  @ApiProperty({ description: 'Size of the falling object', type: String, nullable: true })
   objectSize: string | null;
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ description: 'Weight of the falling object, in pounds', type: Number, nullable: true })
   weightLbs: number | null;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Whether the shield of the actor counted' })
   shield: boolean;
 
   @ApiProperty({ type: String, enum: ['crush', 'rock'], nullable: true, description: 'Null for an extreme temperature' })
@@ -249,59 +254,59 @@ export class ActorRoundHazardDto {
   @ApiProperty({ description: 'Steps from medium of the attack size' })
   attackSize: number;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Offensive bonus of the hazard' })
   ob: number;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Defensive bonus against it' })
   db: number;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'The roll' })
   roll: number;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Total of the roll with its modifiers' })
   total: number;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Armor type the attack was read against' })
   armor: number;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Text of the result' })
   text: string;
 
   @ApiProperty({ description: 'Damage of the table, before the Hit Multiplier' })
   baseDamage: number;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Multiplier of the hits' })
   multiplier: number;
 
   @ApiProperty({ description: 'Hits taken from the table' })
   damage: number;
 
-  @ApiProperty({ type: String, nullable: true })
+  @ApiProperty({ description: 'Severity before its steps', type: String, nullable: true })
   originalSeverity: string | null;
 
-  @ApiProperty({ type: String, nullable: true })
+  @ApiProperty({ description: 'Severity', type: String, nullable: true })
   severity: string | null;
 
-  @ApiProperty({ type: [SeverityStepDto] })
+  @ApiProperty({ description: 'What moved the severity', type: [SeverityStepDto] })
   @Type(() => SeverityStepDto)
   severitySteps: SeverityStepDto[];
 
-  @ApiProperty({ type: String, nullable: true, description: 'Most severe critical of a knock-back hazard (spec 079)' })
+  @ApiProperty({ type: String, nullable: true, description: 'Most severe critical of a knock-back hazard' })
   severityCap: string | null;
 
-  @ApiProperty({ type: String, nullable: true, description: 'The knocked-back alert it resolved (spec 079)' })
+  @ApiProperty({ type: String, nullable: true, description: 'The knocked-back alert it resolved' })
   knockedBackAlertId: string | null;
 
-  @ApiProperty({ type: [HazardCriticalDto] })
+  @ApiProperty({ description: 'Criticals it caused', type: [HazardCriticalDto] })
   criticals: HazardCriticalDto[];
 
-  @ApiProperty({ type: HazardTemperatureDto, nullable: true, description: 'The extreme temperature of the hazard (spec 079, C3)' })
+  @ApiProperty({ type: HazardTemperatureDto, nullable: true, description: 'The extreme temperature of the hazard' })
   temperature: HazardTemperatureDto | null;
 
-  @ApiProperty({ type: String, nullable: true })
+  @ApiProperty({ description: 'Note of the game master', type: String, nullable: true })
   note: string | null;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'When it was created' })
   createdAt: string;
 
   static fromEntity(hazard: ActorRoundHazard): ActorRoundHazardDto {

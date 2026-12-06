@@ -1,6 +1,7 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { ActorRoundFaction } from '../../../../actor-rounds/domain/value-objects/actor-round-faction.vo.js';
 
+@ApiSchema({ description: 'The faction of an actor in a round.' })
 export class ActorRoundFactionDto {
   constructor(id = '', name = '') {
     this.id = id;

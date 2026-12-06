@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { InjuryPoisonDto } from './poison.dto.js';
 import type { ActorRoundSnapshot } from '../../../domain/aggregates/actor-round-props.js';
 import type {
@@ -20,20 +20,25 @@ import type {
 } from '../../../domain/value-objects/injury.vo.js';
 
 /** An injury of the actor (spec 013, §1), the model shared with the strategic API. */
+@ApiSchema({ description: 'An injury of an actor.' })
 export class InjuryDto {
   @ApiProperty({ description: 'Stable uuid, shared with the strategic character' })
   id: string;
 
-  @ApiProperty({ type: String, enum: ['bone', 'cut-burn', 'muscle-tendon', 'organ', 'poison-disease', 'skin-tissue', 'unknown'] })
+  @ApiProperty({
+    description: 'Type of injury',
+    type: String,
+    enum: ['bone', 'cut-burn', 'muscle-tendon', 'organ', 'poison-disease', 'skin-tissue', 'unknown'],
+  })
   type: InjuryType;
 
-  @ApiProperty({ type: String, enum: ['light', 'medium', 'severe'] })
+  @ApiProperty({ description: 'Severity', type: String, enum: ['light', 'medium', 'severe'] })
   severity: InjurySeverity;
 
-  @ApiProperty({ type: String, enum: ['head', 'chest', 'abdomen', 'arm', 'leg'], required: false })
+  @ApiProperty({ description: 'Part of the body', type: String, enum: ['head', 'chest', 'abdomen', 'arm', 'leg'], required: false })
   location?: BodyLocation;
 
-  @ApiProperty({ type: String, enum: ['left', 'right'], required: false })
+  @ApiProperty({ description: 'Side of the body: left or right', type: String, enum: ['left', 'right'], required: false })
   side?: BodySide;
 
   @ApiProperty({ description: 'Current penalty (0 or negative)' })
@@ -45,13 +50,18 @@ export class InjuryDto {
   @ApiProperty({ description: 'Hits per round; 0 or missing when stopped', required: false })
   bleeding?: number;
 
-  @ApiProperty({ type: String, enum: ['pressure', 'stitches', 'tourniquet', 'cauterized', 'magic'], required: false })
+  @ApiProperty({
+    description: 'How its bleeding is controlled',
+    type: String,
+    enum: ['pressure', 'stitches', 'tourniquet', 'cauterized', 'magic'],
+    required: false,
+  })
   bleedingControl?: BleedingControl;
 
-  @ApiProperty({ type: [String], required: false })
+  @ApiProperty({ description: 'Marks of the injury', type: [String], required: false })
   flags?: InjuryFlag[];
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'Description of the injury', required: false })
   description?: string;
 
   @ApiProperty({ description: 'Origin: kind, game, action, round, attacker and critical key', type: Object })
@@ -60,45 +70,56 @@ export class InjuryDto {
   @ApiProperty({ description: 'Treatments, oldest first', type: [Object] })
   treatments: InjuryTreatment[];
 
-  @ApiProperty({ type: Object, required: false })
+  @ApiProperty({ description: 'How it recovers after the game', type: Object, required: false })
   recovery?: InjuryRecovery;
 
-  @ApiProperty({ type: Object, required: false })
+  @ApiProperty({ description: 'Whether it never heals', type: Object, required: false })
   permanent?: { penalty: number; roll?: number };
 
-  @ApiProperty({ type: InjuryPoisonDto, required: false, description: 'A poisoning (workspace spec 042)' })
+  @ApiProperty({ type: InjuryPoisonDto, required: false, description: 'A poisoning' })
   poison?: InjuryPoisonDto;
 
-  @ApiProperty({ type: String, enum: ['active', 'recovering', 'permanent', 'healed'] })
+  @ApiProperty({ description: 'State of the injury', type: String, enum: ['active', 'recovering', 'permanent', 'healed'] })
   status: InjuryStatus;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'When it was created' })
   createdAt: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'When it last changed', required: false })
   updatedAt?: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'When it healed', required: false })
   healedAt?: string;
 
   @ApiProperty({
     type: Object,
     required: false,
     nullable: true,
-    description: 'Spec 068: limits of a splint or cast, `{pace?, limbUnusable?, maneuverPenaltyFactor?}`',
+    description: 'Limits of a splint or cast, `{pace?, limbUnusable?, maneuverPenaltyFactor?}`',
   })
   limits?: InjuryLimits | null;
 
-  @ApiProperty({ type: String, enum: ['exertion', 'failed-roll'], required: false, nullable: true, description: 'Spec 068' })
+  @ApiProperty({
+    type: String,
+    enum: ['exertion', 'failed-roll'],
+    required: false,
+    nullable: true,
+    description: 'What opens a treated injury again',
+  })
   reopenOn?: InjuryReopenOn | null;
 
-  @ApiProperty({ type: Number, required: false, nullable: true, description: 'Spec 068: bleeding it takes again when it reopens' })
+  @ApiProperty({ type: Number, required: false, nullable: true, description: 'Bleeding it takes again when it reopens' })
   reopenBleeding?: number | null;
 
-  @ApiProperty({ type: Object, required: false, nullable: true, description: 'Spec 068: `{tightSince, loosenedAt, bleeding}` (rounds)' })
+  @ApiProperty({
+    type: Object,
+    required: false,
+    nullable: true,
+    description: 'Tourniquet of the injury: `{tightSince, loosenedAt, bleeding}` (rounds)',
+  })
   tourniquet?: InjuryTourniquet | null;
 
-  @ApiProperty({ type: Object, required: false, nullable: true, description: 'Spec 068: the treatment of a medical action in progress' })
+  @ApiProperty({ type: Object, required: false, nullable: true, description: 'The treatment of a medical action in progress' })
   treatmentInProgress?: TreatmentInProgress | null;
 
   static fromEntity(entity: Injury): InjuryDto {
@@ -108,6 +129,7 @@ export class InjuryDto {
   }
 }
 
+@ApiSchema({ description: 'State of an actor before a change, to undo it.' })
 export class ActorRoundSnapshotDto {
   @ApiProperty({ description: 'Hits of the character when it joined the game' })
   hp: number;
@@ -118,7 +140,7 @@ export class ActorRoundSnapshotDto {
   @ApiProperty({ type: [String], description: 'Unresolved conditions it brought' })
   conditionIds: string[];
 
-  @ApiProperty({ required: false, description: 'Fatigue penalty points it brought (spec 077), 0-50' })
+  @ApiProperty({ required: false, description: 'Fatigue penalty points it brought, 0-50' })
   fatigue?: number;
 
   static fromEntity(entity: ActorRoundSnapshot): ActorRoundSnapshotDto {

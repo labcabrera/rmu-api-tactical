@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -53,6 +53,7 @@ import {
   type PrecisionPosition,
 } from '../../../domain/value-objects/maneuver-purpose.vo.js';
 
+@ApiSchema({ description: 'The roll of a maneuver.' })
 export class ManeuverRollDto {
   @ApiProperty({ description: 'Total of the open-ended roll', example: 87 })
   @IsNumber()
@@ -64,7 +65,7 @@ export class ManeuverRollDto {
   unmodified?: number;
 
   @ApiProperty({
-    description: 'Every die of the open-ended roll (spec 076): checked with the roll profile of the actor (err-roll-open-ended-invalid)',
+    description: 'Every die of the open-ended roll: checked with the roll profile of the actor (err-roll-open-ended-invalid)',
     required: false,
     type: [Number],
   })
@@ -76,6 +77,7 @@ export class ManeuverRollDto {
 }
 
 /** One roll of a grapple escape, against one grapple of the actor (workspace spec 077, decision A3.3). */
+@ApiSchema({ description: 'A grapple to escape from, with its roll.' })
 export class GrappleEscapeRowDto {
   @ApiProperty({ description: 'The grappled effect of the actor to escape from' })
   @IsString()
@@ -104,6 +106,7 @@ export class GrappleEscapeRowDto {
 }
 
 /** Workspace spec 079, decision B1: the skill the maneuver needs, when the actor rolls a similar one (Table 3-0c). */
+@ApiSchema({ description: 'The skill a similar skill stands for.' })
 export class SimilarityDto {
   @ApiProperty({ description: 'Skill the maneuver needs; the one rolled is similar to it', example: 'perception' })
   @IsString()
@@ -130,6 +133,7 @@ export class SimilarityDto {
 }
 
 /** Workspace spec 079, decision B1: a helper of a complementary skill, an actor of the same game. */
+@ApiSchema({ description: 'A helper with a complementary skill.' })
 export class ComplementaryHelperDto {
   @ApiProperty({ description: 'Actor of the same tactical game that helps; the one who rolls when left out', required: false })
   @IsOptional()
@@ -147,6 +151,7 @@ export class ComplementaryHelperDto {
 }
 
 /** Workspace spec 079, decision B2: the load of a feat of strength (§5.2). */
+@ApiSchema({ description: 'The load of a feat of strength.' })
 export class FeatOfStrengthDto {
   @ApiProperty({ description: 'Weight of the load in pounds', example: 100 })
   @IsNumber()
@@ -173,6 +178,7 @@ export class FeatOfStrengthDto {
 }
 
 /** @deprecated Body of the resolve request before spec 010. Read for one more version. */
+@ApiSchema({ description: 'Modifiers of a maneuver in their earlier form, still accepted.' })
 export class LegacyResolveManeuverModifiersDto {
   @ApiProperty({ type: String, description: 'The difficulty of the maneuver', example: 'h', required: false })
   difficulty?: Difficulty;
@@ -190,6 +196,7 @@ export class LegacyResolveManeuverModifiersDto {
   customBonus?: number;
 }
 
+@ApiSchema({ description: 'Data to resolve a maneuver.' })
 export class ResolveManeuverDto {
   @ApiProperty({ description: 'Skill to roll with, when it changes from the declared one', required: false })
   @IsOptional()
@@ -218,7 +225,7 @@ export class ResolveManeuverDto {
 
   @ApiProperty({
     type: String,
-    description: 'Light of the environment, when the skill uses light; the ambient light of the game when left out (spec 076)',
+    description: 'Light of the environment, when the skill uses light; the ambient light of the game when left out',
     example: 'dark',
     required: false,
   })
@@ -268,12 +275,12 @@ export class ResolveManeuverDto {
   @ApiProperty({
     type: String,
     description:
-      'What the maneuver is for: Adrenal Focus to enter or leave the frenzy (spec 040), or a combat talent (spec 076): ' +
+      'What the maneuver is for: Adrenal Focus to enter or leave the frenzy, or a combat talent: ' +
       'battle-cry (Influence), sense-weakness and study-offense (Perception, 4 AP), precision (Ambush); or grapple-escape ' +
-      '(spec 077: unarmed-st, unarmed-ag or contortions, percent, 2-4 AP, with grappleEscape rows) or fall-control ' +
-      '(spec 077: acrobatics, absolute, instantaneous or forced, 0 AP, medium by default); feat-of-strength (spec 079: ' +
-      'weight-training with featOfStrength, difficulty of Table 5-2), adrenal (spec 079: adrenal-defense, -focus, -speed ' +
-      'or -strength, absolute, Table 3-4, benefit from the next round) or fortitude (spec 079: fortitude, absolute, ' +
+      '(unarmed-st, unarmed-ag or contortions, percent, 2-4 AP, with grappleEscape rows) or fall-control ' +
+      '(acrobatics, absolute, instantaneous or forced, 0 AP, medium by default); feat-of-strength (' +
+      'weight-training with featOfStrength, difficulty of Table 5-2), adrenal (adrenal-defense, -focus, -speed ' +
+      'or -strength, absolute, Table 3-4, benefit from the next round) or fortitude (fortitude, absolute, ' +
       'instantaneous or forced, 0 AP, Table 3-4)',
     enum: MANEUVER_PURPOSES,
     required: false,
@@ -282,12 +289,12 @@ export class ResolveManeuverDto {
   @IsIn(MANEUVER_PURPOSES)
   purpose?: ManeuverPurpose;
 
-  @ApiProperty({ description: 'sense-weakness, study-offense, precision (spec 076): the foe', required: false })
+  @ApiProperty({ description: 'sense-weakness, study-offense, precision: the foe', required: false })
   @IsOptional()
   @IsString()
   foeActorId?: string;
 
-  @ApiProperty({ description: 'battle-cry (spec 076): level of the highest level foe, -2 per level', required: false })
+  @ApiProperty({ description: 'battle-cry: level of the highest level foe, -2 per level', required: false })
   @IsOptional()
   @IsInt()
   @Min(0)
@@ -295,7 +302,7 @@ export class ResolveManeuverDto {
 
   @ApiProperty({
     type: String,
-    description: 'precision (spec 076): -50 rear, -70 flank, -100 front',
+    description: 'precision: -50 rear, -70 flank, -100 front',
     enum: PRECISION_POSITIONS,
     required: false,
   })
@@ -303,14 +310,14 @@ export class ResolveManeuverDto {
   @IsIn(PRECISION_POSITIONS)
   position?: PrecisionPosition;
 
-  @ApiProperty({ description: 'precision (spec 076): OB given up to the attack, which makes the maneuver as much easier', required: false })
+  @ApiProperty({ description: 'precision: OB given up to the attack, which makes the maneuver as much easier', required: false })
   @IsOptional()
   @IsInt()
   @Min(0)
   obPenalty?: number;
 
   @ApiProperty({
-    description: 'Spasm (spec 076): rounds of the spasm of a natural 66 (d10); the API rolls them when left out',
+    description: 'Spasm: rounds of the spasm of a natural 66 (d10); the API rolls them when left out',
     required: false,
   })
   @IsOptional()
@@ -321,7 +328,7 @@ export class ResolveManeuverDto {
 
   @ApiProperty({
     type: String,
-    description: 'Perception and Tracking (spec 076): the sense used, vision by default (err-maneuver-sense-not-allowed for other skills)',
+    description: 'Perception and Tracking: the sense used, vision by default (err-maneuver-sense-not-allowed for other skills)',
     enum: SENSES,
     required: false,
   })
@@ -331,7 +338,7 @@ export class ResolveManeuverDto {
 
   @ApiProperty({
     type: String,
-    description: 'Perception and Tracking (spec 076): the maneuver requires the sense (default) or the sense only helps',
+    description: 'Perception and Tracking: the maneuver requires the sense (default) or the sense only helps',
     enum: SENSE_USAGES,
     required: false,
   })
@@ -340,7 +347,7 @@ export class ResolveManeuverDto {
   senseUsage?: SenseUsage;
 
   @ApiProperty({
-    description: 'Perception and Tracking (spec 076): situations of the sense talents',
+    description: 'Perception and Tracking: situations of the sense talents',
     enum: SENSE_SELECTIONS,
     isArray: true,
     required: false,
@@ -351,14 +358,14 @@ export class ResolveManeuverDto {
   @IsIn(SENSE_SELECTIONS, { each: true })
   senseSelections?: SenseSelection[];
 
-  @ApiProperty({ description: 'Missing Sense where the sense helps (spec 076): -20 by default, -50 to -20', required: false })
+  @ApiProperty({ description: 'Missing Sense where the sense helps: -20 by default, -50 to -20', required: false })
   @IsOptional()
   @IsInt()
   @Min(MISSING_SENSE_HELPFUL_MIN)
   @Max(MISSING_SENSE_HELPFUL_DEFAULT)
   missingSenseModifier?: number;
 
-  @ApiProperty({ description: 'Heatsense with a warm or cold target close by (spec 076): +20 by default, 0 to 20', required: false })
+  @ApiProperty({ description: 'Heatsense with a warm or cold target close by: +20 by default, 0 to 20', required: false })
   @IsOptional()
   @IsInt()
   @Min(0)
@@ -366,7 +373,7 @@ export class ResolveManeuverDto {
   heatsenseModifier?: number;
 
   @ApiProperty({
-    description: 'grapple-escape (spec 077): one roll per grapple to escape from, in the same action',
+    description: 'grapple-escape: one roll per grapple to escape from, in the same action',
     type: [GrappleEscapeRowDto],
     required: false,
   })
@@ -379,7 +386,7 @@ export class ResolveManeuverDto {
   grappleEscape?: GrappleEscapeRowDto[];
 
   @ApiProperty({
-    description: 'Spec 079: the actor rolls a similar skill of the one the maneuver needs',
+    description: 'The actor rolls a similar skill of the one the maneuver needs',
     type: SimilarityDto,
     required: false,
   })
@@ -389,7 +396,7 @@ export class ResolveManeuverDto {
   similarity?: SimilarityDto;
 
   @ApiProperty({
-    description: 'Spec 079: helpers of complementary skills; the first adds its ranks, each next one half the one before',
+    description: 'Helpers of complementary skills; the first adds its ranks, each next one half the one before',
     type: [ComplementaryHelperDto],
     required: false,
   })
@@ -401,7 +408,7 @@ export class ResolveManeuverDto {
   complementary?: ComplementaryHelperDto[];
 
   @ApiProperty({
-    description: 'feat-of-strength (spec 079): the load; the API reads the difficulty on Table 5-2',
+    description: 'feat-of-strength: the load; the API reads the difficulty on Table 5-2',
     type: FeatOfStrengthDto,
     required: false,
   })
@@ -411,7 +418,7 @@ export class ResolveManeuverDto {
   featOfStrength?: FeatOfStrengthDto;
 
   @ApiProperty({
-    description: 'Spec 079, D3: situational talents of the actor the game master ticks (err-maneuver-situational-trait)',
+    description: 'Situational talents of the actor the game master ticks (err-maneuver-situational-trait)',
     type: [String],
     required: false,
     example: ['golden-throat'],
@@ -423,7 +430,7 @@ export class ResolveManeuverDto {
   situationalTraits?: string[];
 
   @ApiProperty({
-    description: 'Spec 079, D3: actor perceived or tracked by smell, whose Neutral or Distinct Odor counts (targetActorId when left out)',
+    description: 'Actor perceived or tracked by smell, whose Neutral or Distinct Odor counts (targetActorId when left out)',
     required: false,
   })
   @IsOptional()

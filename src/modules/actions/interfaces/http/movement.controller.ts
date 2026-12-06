@@ -1,6 +1,6 @@
 import { Body, Controller, Logger, Param, Patch, UseGuards } from '@nestjs/common';
 import { CommandBus } from '@nestjs/cqrs';
-import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../shared/infrastructure/security/jwt-auth.guard.js';
 import { ResolveMovementCommand } from '../../application/cqrs/commands/resolve-movement.command.js';
 import { Action } from '../../domain/aggregates/action.js';
@@ -13,7 +13,6 @@ import { ActionAccess, ActionAccessGuard } from './security/action-access.guard.
 
 @UseGuards(JwtAuthGuard, ActionAccessGuard)
 @Controller('v1/actions')
-@ApiTags('Actions')
 export class MovementController {
   private readonly logger = new Logger(MovementController.name);
 
@@ -22,8 +21,14 @@ export class MovementController {
   @ActionAccess('act')
   @Patch(':id/movement/resolve')
   @ApiBody({ type: ResolveMovementRequestDto })
-  @ApiOperation({ operationId: 'resolveMovement', summary: 'Resolve movement' })
-  @ApiOkResponse({ type: ActionDto, description: 'Success' })
+  @ApiTags('Movement and maneuvers')
+  @ApiOperation({
+    operationId: 'resolveMovement',
+    summary: 'Resolve a movement',
+    description: 'Resolves a movement with its pace and what modifies it, and works out the distance the actor covers.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the action' })
+  @ApiOkResponse({ type: ActionDto, description: 'The action after the step' })
   @ApiErrors({ 400: 'Bad request, invalid data' })
   async resolveMovement(@Param('id') id: string, @Body() dto: ResolveMovementRequestDto, @CurrentUser() user: AuthenticatedUser) {
     this.logger.debug(`Resolving movement: ${JSON.stringify(dto)} for user ${user.id}`);

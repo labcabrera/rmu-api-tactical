@@ -1,5 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 
+@ApiSchema({ description: 'A named modifier of a roll.' })
 export class KeyValueModifierDto {
   constructor(key: string, value: number, modifier: string) {
     this.key = key;

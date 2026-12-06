@@ -1,7 +1,8 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { ArrayMaxSize, IsArray, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
 import { UpdateAttackRollCommand } from '../../../application/cqrs/commands/update-attack-roll.command.js';
 
+@ApiSchema({ description: 'The roll of an attack.' })
 export class UpdateAttackRollDto {
   @ApiProperty({ description: 'Attack name', example: 'mainHand' })
   @IsString()
@@ -36,7 +37,7 @@ export class UpdateAttackRollDto {
   rolls?: number[];
 
   @ApiProperty({
-    description: 'Spasm (spec 076): rounds of the spasm of a natural 66 (d10); the API rolls them when left out',
+    description: 'Spasm: rounds of the spasm of a natural 66 (d10); the API rolls them when left out',
     required: false,
     minimum: 1,
     maximum: 10,
@@ -49,7 +50,7 @@ export class UpdateAttackRollDto {
 
   @ApiProperty({
     description:
-      'Spec 077: the unmodified critical roll (1-100), rolled with the attack. Required against a target with armour by ' +
+      'The unmodified critical roll (1-100), rolled with the attack. Required against a target with armour by ' +
       'location (defense.at null) without a called shot (err-attack-location-roll-required), ignored on a fumble: its ' +
       'location decides the armour type of the attack, and the criticals of the attack are rolled with it',
     required: false,

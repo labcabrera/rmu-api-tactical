@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsArray, IsBoolean, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
 import {
@@ -21,7 +21,7 @@ export class DeclareParryItemDto {
     required: false,
     enum: ABSOLUTE_MANEUVER_RESULTS,
     description:
-      'Result of the absolute Combat Training maneuver of a parry against a further foe of the round (spec 079): only a ' +
+      'Result of the absolute Combat Training maneuver of a parry against a further foe of the round: only a ' +
       'success or better lets the parry count',
   })
   @IsOptional()
@@ -30,7 +30,7 @@ export class DeclareParryItemDto {
 
   @ApiProperty({
     required: false,
-    description: 'Open-ended roll of that maneuver (spec 084); the result comes from the table',
+    description: 'Open-ended roll of that maneuver; the result comes from the table',
     example: 72,
   })
   @IsOptional()
@@ -53,6 +53,7 @@ export class DeclareParryItemDto {
 }
 
 /** Workspace spec 077, decisions A1.3-A1.4: the Shield maneuver against one attack. */
+@ApiSchema({ description: 'The shield maneuver of a defender.' })
 export class DeclareShieldManeuverItemDto {
   @ApiProperty({ description: 'Attack of the action the maneuver is against', example: 'mainHand' })
   @IsString()
@@ -79,6 +80,7 @@ export class DeclareShieldManeuverItemDto {
   }
 }
 
+@ApiSchema({ description: 'The parries and shield maneuvers of the defenders of an attack.' })
 export class DeclareParryDto {
   @IsOptional()
   @IsArray()
@@ -87,7 +89,7 @@ export class DeclareParryDto {
   @ApiProperty({
     type: [DeclareShieldManeuverItemDto],
     required: false,
-    description: 'Shield maneuvers of the defenders, one per attack that needs it (workspace spec 077)',
+    description: 'Shield maneuvers of the defenders, one per attack that needs it',
   })
   @IsOptional()
   @IsArray()

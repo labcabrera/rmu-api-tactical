@@ -1,3 +1,4 @@
+import { ApiSchema } from '@nestjs/swagger';
 import { Prop, Schema } from '@nestjs/mongoose';
 import type { DefenseLevel } from '../../../domain/value-objects/actor-round-defense-mode.vo.js';
 import type { InjurySource } from '../../../domain/value-objects/injury.vo.js';
@@ -31,6 +32,7 @@ export class ActorRoundParry {
 }
 
 @Schema({ _id: false })
+@ApiSchema({ description: 'An effect on an actor, such as stun or bleeding.' })
 export class ActorRoundEffect {
   @Prop({ required: true })
   id: string;

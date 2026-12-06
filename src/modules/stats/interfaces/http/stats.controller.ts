@@ -11,13 +11,17 @@ import { TacticalStatsDto } from './dto/tactical-stats.dto.js';
 
 @UseGuards(JwtAuthGuard)
 @Controller('v1/stats')
-@ApiTags('Stats')
 export class StatsController {
   constructor(private readonly queryBus: QueryBus) {}
 
   @Get()
-  @ApiOperation({ operationId: 'getStats', summary: 'Counts for the administration dashboard (administrators only)' })
-  @ApiOkResponse({ type: TacticalStatsDto })
+  @ApiTags('Stats')
+  @ApiOperation({
+    operationId: 'getStats',
+    summary: 'Get the counts of the API',
+    description: 'Returns counts of games, rounds and actions for the administration. Only administrators read it.',
+  })
+  @ApiOkResponse({ type: TacticalStatsDto, description: 'The counts' })
   @ApiErrors({ 403: 'Not an administrator' })
   get(@CurrentUser() user: AuthenticatedUser): Promise<TacticalStats> {
     return this.queryBus.execute<GetStatsQuery, TacticalStats>(new GetStatsQuery(user.roles));

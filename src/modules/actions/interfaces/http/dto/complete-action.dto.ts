@@ -1,8 +1,9 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import { CompleteActionCommand } from '../../../application/cqrs/commands/complete-action.command.js';
 import type { FullDefenseType } from '../../../application/cqrs/commands/complete-action.command.js';
 
+@ApiSchema({ description: 'How an action without rolls ends.' })
 export class CompleteActionDto {
   @ApiProperty({ description: 'Free text kept with the action', required: false, example: 'Draws a dagger' })
   @IsOptional()
