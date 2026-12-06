@@ -4,100 +4,110 @@
 [![Rolemaster](https://img.shields.io/badge/rolemaster-rmu-green.svg)](http://ironcrown.co.uk/unified-rolemaster/)
 [![NestJS](https://img.shields.io/badge/NestJS-12-green?logo=nestjs)](https://nestjs.com)
 
-<a href="https://www.postman.com/labcabrera/workspace/rmu-engine/collection/5547717-39d04dee-7325-4251-86e5-e1f250cd99f2?action=share&creator=5547717&active-environment=5547717-f0da278a-5cc7-4d6c-8a82-8739ae0d1b0b" target="_blank">
-  <img src="https://run.pstmn.io/button.svg" alt="Run in Postman"/>
-</a>
-
-REST API for combat management. Each combat (tacticalGame) is associated to a campaign (strategicGame) of the
-Strategic API module.
-
-This API allows to import characters from the strategic API or to create NPC characters. Once the characters
-are defined, it allow the declaration of actions such as maneuvers or attacks.
-
-This project is part of RMU Online: https://github.com/labcabrera/rmu-platform
+This project is part of RMU Engine: https://github.com/labcabrera/rmu-platform
 
 > [!WARNING]
 > **This application is an independent project developed by fans of Rolemaster Unified. It is not affiliated with, endorsed by, or licensed by Iron Crown Enterprises (ICE), the owners of the Rolemaster intellectual property.**
 > **All Rolemaster trademarks, game systems, and materials are the property of Iron Crown Enterprises. This software is provided for personal, non-commercial use only. If you enjoy Rolemaster, please support the official publications and content from ICE.**
 
-![C4 Context Diagram](./diagrams/c4-context.png)
+## Overview
 
-## Technologies
+REST API that runs the combats of RMU Engine. A tactical game is a combat of a campaign of
+[rmu-api-strategic](https://github.com/labcabrera/rmu-api-strategic): the factions and actors that take part, its
+rounds and phases, and the actions the actors declare and resolve in them (attacks, movements, maneuvers, spells,
+medical care). When a game finishes, its outcome goes back to the characters of the campaign. Browsers follow a game
+live through a server-sent stream of notices.
 
-- NestJS
-- DDD
-- CQRS
-- MongoDB
-- Kafka
+![System context](docs/diagrams/c4-context.svg)
 
-## Development
+## Getting started
 
-This API follows the platform and conventions of [rmu-api-core](https://github.com/labcabrera/rmu-api-core) (workspace
-spec 020): Node.js 24 (`nvm use`), pnpm 10 through corepack, native ESM with relative `.js` imports, SWC build, Vitest
-and the hexagonal + CQRS layout of core's README (**Project layout**, **HTTP contract**).
+### Requirements
+
+- Node.js 24 (`.nvmrc`; `nvm use`).
+- pnpm 10, pinned by the `packageManager` field of `package.json`. `corepack enable` installs that exact version.
+- Docker (20.10+) for the infrastructure and the image.
+
+### Infrastructure
+
+The API connects to MongoDB, Kafka and the Keycloak JWKS at startup. Start them from
+[rmu-platform](https://github.com/labcabrera/rmu-platform) with `make up-infra`.
+
+### Running locally
 
 ```bash
-cp .env.example .env   # host ports of the rmu-platform infrastructure (make up-infra)
+cp .env.example .env   # host ports of the rmu-platform infrastructure
 pnpm install
-pnpm start:dev         # http://localhost:3003, Swagger UI on /api-docs, OpenAPI JSON on /api-spec
-make check             # lint, typecheck, unit and e2e tests
+pnpm start:dev         # watch mode on http://localhost:3003, Swagger UI on /api-docs
 ```
 
-| Command | What it does |
-| --- | --- |
-| `pnpm build` / `pnpm typecheck` | SWC build to `dist/` / `tsc --noEmit` |
-| `pnpm lint` / `pnpm format` | typed ESLint + Prettier / Prettier over `src` and `test` |
-| `pnpm test` | unit tests (`test/unit`) |
-| `pnpm test:e2e` | one file per resource booting `AppModule` against mongodb-memory-server, with tokens signed against a local JWKS; calls to other APIs and the Kafka producer are replaced (`test/e2e/support`) |
-| `pnpm test:cov` | unit and e2e tests with the coverage thresholds of `vitest.config.ts` (what CI runs) |
-| `make docker-build` / `make docker-run` | image `labcabrera/rmu-api-tactical:latest` (`node:24-bookworm-slim`, `node` user, `HEALTHCHECK`); `docker-run` needs `.env.docker` |
-| `make create-release` | semantic-release from a clean `develop` into `master` |
-
-The Joi schema in `src/config/env.schema.ts` fails startup on a missing required variable. Besides `PORT` (`3003`),
-`LOG_LEVEL` (`info`) and `RMU_MONGO_TACTICAL_URI`, the HTTP layer reads `RMU_CORS_ORIGINS` (empty: no CORS, browsers come through the
-gateway), `RMU_THROTTLE_LIMIT` / `RMU_THROTTLE_TTL_MS` (`300` per `60000` ms and client IP, `0` turns it off) and
-`RMU_TRUST_PROXY` (`loopback, linklocal, uniquelocal`). Calls to the other APIs and to Keycloak go through the shared
-`HttpClient` and `TokenService` with a timeout of `RMU_HTTP_TIMEOUT_MS` (`10000`): an API that does not answer in time
-is a 504 `upstream-timeout`, one that is down a 502. `/v1/health` checks only Mongo and memory (spec 021, decision 8).
-
-Errors answer `{ statusCode, error, code, message, timestamp, path }` (`path` without the query string). A missing game, actor round or action is a 404. Responses carry the `version` of the entity and a
-`PATCH` may send it back: a stale one is a 409 `version-conflict`. `size` goes up to 100. `GET /v1/actions` accepts up to 1000 (`CatalogPagedQueryDto`), because rmu-mfe-tactical loads a round whole. Error bodies may also carry `details`. The deprecated `errorCode` alias was removed in workspace spec 021: rmu-mfe-tactical reads `code`.
-## Live updates
-
-`GET /v1/tactical-games/:id/events` is a server-sent stream of the game, for whoever reads it (workspace spec 111). It carries only notices: a client reads the game, its actions and its actor rounds again through their endpoints. Events:
-
-- `ready` when the stream opens and `ping` every 25 seconds;
-- `game.updated`, `game.phase-started`, `game.round-started`, `game.initiatives-rolled`, `game.finished` and `game.deleted`, after which the stream ends;
-- `action.declared`, `action.updated`, `action.resolved` and `action.deleted`;
-- `actor-round.updated`.
-
-The data of a notice is `{gameId, at, by: {userId, name} | null, client, entity: {kind, id, version}, summary}`. `client` echoes the `X-RMU-Client` header of the write, so a browser tab tells its own changes apart. The stream ends when the token it was opened with expires.
-
-The notices come from one interceptor (`shared/interfaces/http/game-notice.interceptor.ts`) that runs after every write that ends well, and `game-notice.ts` names them by route: a new endpoint is announced without any change unless it deserves an event of its own. The streams live in the memory of the process (`InMemoryGameNotifier`, behind the `GameNotifier` port), which is enough for one replica.
-
-## Permissions
-
-Workspace spec 021, decision 2, over the `BaseEntityGuard` of every API (`shared/infrastructure/security`):
-
-- A tactical game is managed (changed, played, finished, deleted, its factions and actors) by its owner, the owner of
-  its strategic game or a `rmu-admin`. Creating one needs `rmu-user` or `rmu-admin`.
-- It is read as its strategic game says (`accessType`): a public one by everybody, a private one by its managers, the
-  owners of its actors and the admins. Listings of games, actor rounds and actions only return what the user reads.
-- The owner of a character acts for its actor: declares and resolves its actions and changes its actor round. A
-  defender declares a parry on the attacker's action as long as it owns an actor of the game.
-
-The checks run at the HTTP edge (`GameAccessGuard`, `ActorRoundAccessGuard`, `ActionAccessGuard` over the
-`GameGuardPort`), not in the command handlers: a handler runs commands of its own on actors the caller does not own (an
-attack damages its target). The service account token carries `rmu-admin`.
-
-The game stores `strategicGameOwner` and `accessType`, copied from the strategic game when the game is created, so the
-checks make no call to strategic. Games created before spec 021 have neither: until they are migrated, only their owner
-and the admins manage them, and they read as private. The migration is a mongosh script run from rmu-platform:
+Production build (SWC; `dist/` holds only `.js` and source maps):
 
 ```bash
-# in rmu-platform, after make mongo-backup
-make mongo-migrate f=../rmu-api-tactical/scripts/migrations/021-tactical-game-strategic-owner.js DRY_RUN=1
-make mongo-migrate f=../rmu-api-tactical/scripts/migrations/021-tactical-game-strategic-owner.js
+pnpm build
+pnpm start:prod
 ```
 
-Open problems found during the migration are listed in `docs/reports/api-template-rollout-findings.md` of the workspace.
+## Local development
+
+The API follows the platform and conventions of [rmu-api-core](https://github.com/labcabrera/rmu-api-core): native ESM
+with relative `.js` imports, SWC build, Vitest and the hexagonal and CQRS layout described in its README.
+
+`make help` lists the Makefile targets by section:
+
+| Target | What it does |
+| --- | --- |
+| `make build`, `make lint`, `make format`, `make typecheck` | Compile to `dist/`, ESLint, Prettier, `tsc --noEmit` |
+| `make check` | What CI checks before the build: lint, types, unit and end-to-end tests |
+| `make test-unit`, `make test-integration`, `make test-coverage` | The unit suite, the end-to-end suite, and both with coverage |
+| `make create-image`, `make push-image IMAGE_TAG=<version>` | Build the image locally, or for `linux/amd64` and `linux/arm64` and push it |
+| `make compose-up`, `make compose-logs`, `make compose-ps`, `make compose-down` | Run the image on the `rmu-network` Docker network of rmu-platform (needs `.env.docker`, copied from `.env.docker.example`) |
+| `make contract-export`, `make contract-check`, `make contract-lint` | Regenerate, verify and lint the OpenAPI contract |
+| `make release-create` | semantic-release from a clean `develop` into `master`; `RELEASE_BUMP=patch\|minor\|major` forces the version |
+
+Commit messages follow Conventional Commits, checked by commitlint in a husky hook.
+
+## Configuration
+
+Configuration is read from the environment and, locally, from `.env`. The Joi schema in `src/config/env.schema.ts`
+fails startup on a missing required variable. The main ones:
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `PORT` | no (`3003`) | HTTP port |
+| `RMU_MONGO_TACTICAL_URI` | yes | MongoDB connection string |
+| `RMU_IAM_JWK_URI`, `RMU_IAM_ISSUER_URI`, `RMU_IAM_AUDIENCE` | yes | Validation of access tokens |
+| `RMU_IAM_TOKEN_URI`, `RMU_IAM_CLIENT_ID`, `RMU_IAM_CLIENT_SECRET` | yes | Service token for the calls made outside a request |
+| `RMU_KAFKA_BROKERS`, `RMU_KAFKA_CLIENT_ID` | yes | Kafka connection |
+| `RMU_API_STRATEGIC_URI`, `RMU_API_CORE_URI`, `RMU_API_ATTACK_TABLES_URI`, `RMU_API_NPCS_URI`, `RMU_API_ITEMS_URI` | yes | The other RMU APIs |
+
+Every variable, with its default, is in [docs/architecture/configuration.md](docs/architecture/configuration.md).
+
+## Testing
+
+```bash
+pnpm test        # unit tests (test/unit)
+pnpm test:e2e    # the whole application over HTTP on an in-memory MongoDB (test/e2e)
+pnpm test:cov    # both suites with the coverage thresholds of vitest.config.ts, as CI runs them
+```
+
+See [docs/development/testing.md](docs/development/testing.md).
+
+## API and contracts
+
+The contract of the API is [docs/apis/provided/rmu-api-tactical-v1.yaml](docs/apis/provided/rmu-api-tactical-v1.yaml).
+It is generated from the controllers and DTOs: after changing them, run `make contract-export` and commit the result;
+CI fails when the committed file is out of date. A running service also serves it at `/api-spec`, with the Swagger UI
+at `/api-docs`.
+
+## Documentation
+
+Architecture, configuration, persistence, integrations, messaging, security, observability, testing and deployment:
+[docs/](docs/index.md).
+
+## Contributing
+
+If you want to contribute:
+
+- Open an issue describing the change.
+- Create a branch with a clear name and a PR with description and tests when applicable.
