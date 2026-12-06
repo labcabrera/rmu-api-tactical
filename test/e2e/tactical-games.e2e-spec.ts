@@ -1,3 +1,4 @@
+import type { Server as HttpServer } from 'node:http';
 import type { KafkaContext } from '@nestjs/microservices';
 import request from 'supertest';
 import { StrategicGameKafkaConsumer } from '../../src/modules/games/interfaces/messaging/kafka.strategic-game.consumer.js';
@@ -771,5 +772,92 @@ describe('permissions', () => {
     it('rejects a request without a token', async () => {
       expect((await noToken().delete(`/v1/tactical-games/${game.id}`)).status).toBe(401);
     });
+  });
+});
+
+describe('live stream [spec 111]', () => {
+  type Sent = { id?: string; event: string; data: Record<string, unknown> };
+
+  /** Opens the stream of a game over a real connection and collects what is sent. */
+  const listen = async (gameId: string, user: UserName) => {
+    const server = e2e.server as unknown as HttpServer;
+    if (!server.listening) await new Promise<void>(resolve => server.listen(0, () => resolve()));
+    const { port } = server.address() as { port: number };
+    const controller = new AbortController();
+    const response = await fetch(`http://127.0.0.1:${port}/v1/tactical-games/${gameId}/events`, {
+      headers: { Authorization: e2e.auth(user) },
+      signal: controller.signal,
+    });
+    const sent: Sent[] = [];
+    let ended = false;
+    const reading = (async () => {
+      if (!response.ok || !response.body) return;
+      const decoder = new TextDecoder();
+      let buffer = '';
+      try {
+        for await (const chunk of response.body) {
+          buffer += decoder.decode(chunk as Uint8Array, { stream: true });
+          let cut: number;
+          while ((cut = buffer.indexOf('\n\n')) >= 0) {
+            const lines = buffer.slice(0, cut).split('\n');
+            buffer = buffer.slice(cut + 2);
+            const field = (name: string) => lines.find(line => line.startsWith(`${name}: `))?.slice(name.length + 2);
+            const event = field('event');
+            if (event) sent.push({ id: field('id'), event, data: JSON.parse(field('data') ?? '{}') as Record<string, unknown> });
+          }
+        }
+      } catch {
+        // Aborted by the test.
+      }
+      ended = true;
+    })();
+    const until = async (check: () => boolean) => {
+      for (let attempt = 0; attempt < 100 && !check(); attempt++) await new Promise(resolve => setTimeout(resolve, 20));
+      expect(check()).toBe(true);
+    };
+    return { response, sent, until, isEnded: () => ended, close: () => (controller.abort(), reading) };
+  };
+
+  it('tells whoever reads the game of the changes of another user, and ends when the game is deleted', async () => {
+    const game = await createGame('owner', { strategicGameId: 'sg-public' });
+    const stream = await listen(game.id, 'other');
+    expect(stream.response.status).toBe(200);
+    expect(stream.response.headers.get('content-type')).toContain('text/event-stream');
+    await stream.until(() => stream.sent.some(each => each.event === 'ready'));
+
+    const updated = await request(e2e.server)
+      .patch(`/v1/tactical-games/${game.id}`)
+      .set('Authorization', e2e.auth('owner'))
+      .set('X-RMU-Client', 'tab-1')
+      .send({ name: 'Moria at night' });
+    expect(updated.status).toBe(200);
+    await stream.until(() => stream.sent.some(each => each.event === 'game.updated'));
+    const notice = stream.sent.find(each => each.event === 'game.updated')!;
+    expect(notice.id).toBe('1');
+    expect(notice.data).toMatchObject({
+      gameId: game.id,
+      by: { userId: USERS.owner.sub },
+      client: 'tab-1',
+      entity: { kind: 'game', id: game.id },
+      summary: { change: 'settings' },
+    });
+    // No data of the game travels on the stream.
+    expect(JSON.stringify(notice.data)).not.toContain('Moria at night');
+
+    expect((await as('owner').delete(`/v1/tactical-games/${game.id}`)).status).toBe(204);
+    await stream.until(() => stream.isEnded());
+    expect(stream.sent.at(-1)?.event).toBe('game.deleted');
+    await stream.close();
+  });
+
+  it('is only for whoever reads the game', async () => {
+    const game = await createGame();
+    const denied = await listen(game.id, 'other');
+    expect(denied.response.status).toBe(403);
+    await denied.close();
+    const missing = await listen('no-such-game', 'owner');
+    expect(missing.response.status).toBe(404);
+    await missing.close();
+    expect((await request(e2e.server).get(`/v1/tactical-games/${game.id}/events`)).status).toBe(401);
   });
 });
