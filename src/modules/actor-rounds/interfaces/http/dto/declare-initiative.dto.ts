@@ -1,7 +1,8 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { IsBoolean, IsNumber, IsOptional } from 'class-validator';
 import { DeclareInitiativeCommand } from '../../../application/cqrs/commands/declare-initiative.command.js';
 
+@ApiSchema({ description: 'The initiative roll of an actor.' })
 export class DeclareInitiativeDto {
   constructor(roll: number, strikeReflex?: boolean) {
     this.roll = roll;

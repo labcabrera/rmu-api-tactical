@@ -43,7 +43,7 @@ export class CriticalResultDto {
   @ApiProperty({ description: 'List of effects', type: [CriticalEffectDto], required: false })
   effects: CriticalEffectDto[];
 
-  @ApiProperty({ description: 'Injury data of the entry (spec 013): type, secondary types and flags', required: false, type: Object })
+  @ApiProperty({ description: 'Injury data of the entry: type, secondary types and flags', required: false, type: Object })
   injury?: { type: string; secondary?: string[]; flags?: string[] };
 }
 
@@ -84,10 +84,10 @@ export class CriticalDto {
   })
   styleOption?: CriticalStyleOptionDto;
 
-  @ApiProperty({ type: Number, nullable: true, required: false, description: 'First roll of a critical rolled again (spec 076)' })
+  @ApiProperty({ type: Number, nullable: true, required: false, description: 'First roll of a critical rolled again' })
   originalRoll?: number | null;
 
-  @ApiProperty({ type: String, required: false, enum: ['offense', 'defense'], description: 'Who rolled the critical again (spec 076)' })
+  @ApiProperty({ type: String, required: false, enum: ['offense', 'defense'], description: 'Who rolled the critical again' })
   rerolledBy?: 'offense' | 'defense';
 
   static fromEntity(entity: Critical): CriticalDto {

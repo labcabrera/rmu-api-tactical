@@ -5,7 +5,7 @@ import { ItemConsumedDto, TemporaryModifierDto } from './temporary-modifier.dto.
 import { ActorRoundItemDto } from './actor-round-item.dto.js';
 import { BreakageCheckResultDto } from './resolve-breakage-check.dto.js';
 import { ActorRoundActiveStyleDto, ActorRoundFightingStyleDto } from './actor-round-fighting-style.dto.js';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { PaginationDto } from '../../../../shared/interfaces/http/dto/page.dto.js';
 import { ActorRound } from '../../../domain/aggregates/actor-round.js';
 import { ActorRoundEffect } from '../../../domain/value-objects/actor-round-effect.vo.js';
@@ -31,6 +31,7 @@ import { ActorRoundTraitDto } from './actor-round-trait.dto.js';
 import { ActorRoundHazardDto } from './actor-round-hazard.dto.js';
 import { CriticalAlertRollDto } from './resolve-critical-alert.dto.js';
 
+@ApiSchema({ description: 'A talent that makes some maneuvers of an actor easier.' })
 export class AbsoluteEaseDto {
   @ApiProperty({ description: 'Skill category of the Absolute Ease talent', example: 'athletic' })
   categoryId: string;
@@ -43,6 +44,7 @@ export class AbsoluteEaseDto {
 }
 
 /** Workspace spec 076, §2.8: how the actor's talents change its rolls, computed from its traits. */
+@ApiSchema({ description: 'How the open-ended rolls of an actor behave, as its talents change them.' })
 export class ActorRollProfileDto {
   @ApiProperty({ description: 'An open-ended roll opens high from this die (96 less Lucky and Dramatic Luck)', example: 96 })
   highFrom: number;
@@ -63,6 +65,7 @@ export class ActorRollProfileDto {
   absoluteEase: AbsoluteEaseDto[];
 }
 
+@ApiSchema({ description: 'A resistance bonus of an actor.' })
 export class ActorRoundResistanceDto {
   @ApiProperty({ description: 'Resistance type', example: 'fear' })
   resistance: string;
@@ -71,6 +74,7 @@ export class ActorRoundResistanceDto {
   totalBonus: number;
 }
 
+@ApiSchema({ description: 'State of an actor in a round of a game.' })
 export class ActorRoundDto {
   @ApiProperty({ description: 'Actor Round identifier', example: 'actor-round-123' })
   id: string;
@@ -90,7 +94,7 @@ export class ActorRoundDto {
   @ApiProperty({ description: 'Actor name', example: 'Goblin Warrior' })
   actorName: string;
 
-  @ApiProperty({ description: 'Actor size, in steps from medium (size class − 5, spec 075)', example: 0 })
+  @ApiProperty({ description: 'Actor size, in steps from medium (size class − 5)', example: 0 })
   size: number;
 
   @ApiProperty({ description: 'Race identifier', example: 'race-goblin', required: false })
@@ -124,7 +128,7 @@ export class ActorRoundDto {
   apLedger: ActorRoundApLedgerEntryDto[];
 
   @ApiProperty({
-    description: 'What the actor concentrates on (spec 077): with any, each AP of another action counts half',
+    description: 'What the actor concentrates on: with any, each AP of another action counts half',
     type: [ConcentrationFocusDto],
   })
   concentration: ConcentrationFocusDto[];
@@ -150,7 +154,7 @@ export class ActorRoundDto {
   @ApiProperty({ description: 'Parries', type: [ActorRoundParryDto] })
   parries: number[];
 
-  @ApiProperty({ description: 'OB committed by actions not applied yet (spec 083)', type: 'array', items: { type: 'object' } })
+  @ApiProperty({ description: 'OB committed by actions not applied yet', type: 'array', items: { type: 'object' } })
   boReservations: ActorRoundBoReservation[];
 
   @ApiProperty({ description: 'Penalties' })
@@ -165,25 +169,25 @@ export class ActorRoundDto {
   @ApiProperty({ description: 'Talents and flaws of the actor, from its character sheet', type: [ActorRoundTraitDto] })
   traits: ActorRoundTraitDto[];
 
-  @ApiProperty({ description: 'How the talents change the rolls of the actor (spec 076)', type: ActorRollProfileDto })
+  @ApiProperty({ description: 'How the talents change the rolls of the actor', type: ActorRollProfileDto })
   rollProfile: ActorRollProfileDto;
 
-  @ApiProperty({ description: 'Injuries of the actor (spec 013): brought from its character and taken in the game', type: [InjuryDto] })
+  @ApiProperty({ description: 'Injuries of the actor: brought from its character and taken in the game', type: [InjuryDto] })
   injuries: InjuryDto[];
 
-  @ApiProperty({ description: 'Poisons waiting for their RR (workspace spec 042)', type: [PoisonExposureDto] })
+  @ApiProperty({ description: 'Poisons waiting for their RR', type: [PoisonExposureDto] })
   poisonExposures: PoisonExposureDto[];
 
-  @ApiProperty({ description: 'Changes of the hits in this round, with their origin (spec 013)', type: [HpLogEntryDto] })
+  @ApiProperty({ description: 'Changes of the hits in this round, with their origin', type: [HpLogEntryDto] })
   hpLog: HpLogEntryDto[];
 
   @ApiProperty({ description: 'Strategic character of a character actor', required: false })
   characterId?: string;
 
-  @ApiProperty({ description: 'NPC an NPC actor is a specimen of (spec 055)', required: false })
+  @ApiProperty({ description: 'NPC an NPC actor is a specimen of', required: false })
   npcId?: string;
 
-  @ApiProperty({ description: 'Items of the actor, with their breakage (spec 019)', type: [ActorRoundItemDto] })
+  @ApiProperty({ description: 'Items of the actor, with their breakage', type: [ActorRoundItemDto] })
   items: ActorRoundItemDto[];
 
   @ApiProperty({ description: 'Result of the breakage check of this request (only in its answer)', required: false })
@@ -192,47 +196,47 @@ export class ActorRoundDto {
   @ApiProperty({
     type: CriticalAlertRollDto,
     required: false,
-    description: 'Only in the answer of a critical-roll (spec 077): the critical rolled and applied',
+    description: 'Only in the answer of a critical-roll: the critical rolled and applied',
   })
   lastCriticalRoll?: CriticalAlertRollDto;
 
   @ApiProperty({
-    description: 'Resistance roll bonuses of the character (workspace spec 022); none for NPCs',
+    description: 'Resistance roll bonuses of the character; none for NPCs',
     type: [ActorRoundResistanceDto],
   })
   resistances: ActorRoundResistanceDto[];
 
-  @ApiProperty({ description: 'Fighting styles of the character (workspace spec 032); none for NPCs', type: [ActorRoundFightingStyleDto] })
+  @ApiProperty({ description: 'Fighting styles of the character; none for NPCs', type: [ActorRoundFightingStyleDto] })
   fightingStyles: ActorRoundFightingStyleDto[];
 
-  @ApiProperty({ description: 'The fighting style the actor fights with (spec 032)', type: ActorRoundActiveStyleDto, nullable: true })
+  @ApiProperty({ description: 'The fighting style the actor fights with', type: ActorRoundActiveStyleDto, nullable: true })
   activeStyle: ActorRoundActiveStyleDto | null;
 
-  @ApiProperty({ description: 'Strategic items spent in the game (spec 068)', type: [ItemConsumedDto] })
+  @ApiProperty({ description: 'Strategic items spent in the game', type: [ItemConsumedDto] })
   itemsConsumed: ItemConsumedDto[];
 
-  @ApiProperty({ description: 'Lasting morale and fear RR modifiers (spec 068)', type: [TemporaryModifierDto] })
+  @ApiProperty({ description: 'Lasting morale and fear RR modifiers', type: [TemporaryModifierDto] })
   temporaryModifiers: TemporaryModifierDto[];
 
-  @ApiProperty({ type: Number, nullable: true, description: 'Fright level of an NPC, from its stat block (spec 068)' })
+  @ApiProperty({ type: Number, nullable: true, description: 'Fright level of an NPC, from its stat block' })
   frightLevel: number | null;
 
   @ApiProperty({
     type: Number,
     nullable: true,
-    description: 'Size the actor suffers criticals as, in steps from medium, when it differs from its size (NPCs, spec 075)',
+    description: 'Size the actor suffers criticals as, in steps from medium, when it differs from its size (NPCs)',
     example: null,
   })
   criticalSize: number | null;
 
-  @ApiProperty({ description: 'Critical code I of an NPC: every critical is one severity lower, none below A (spec 075)' })
+  @ApiProperty({ description: 'Critical code I of an NPC: every critical is one severity lower, none below A' })
   reduceCriticalSeverity: boolean;
 
-  @ApiProperty({ description: 'Critical code @ of an NPC: a stun is a single -25 for 1 round that does not stack (spec 079)' })
+  @ApiProperty({ description: 'Critical code @ of an NPC: a stun is a single -25 for 1 round that does not stack' })
   stunImmune: boolean;
 
   @ApiProperty({
-    description: 'Enc % of the armour the character wears (spec 077), the default armorEncumbrance of its casts; 0 for NPCs',
+    description: 'Enc % of the armour the character wears, the default armorEncumbrance of its casts; 0 for NPCs',
     example: 15,
   })
   armorEncumbrance: number;
@@ -240,35 +244,35 @@ export class ActorRoundDto {
   @ApiProperty({
     type: Number,
     nullable: true,
-    description: 'Height of the actor in feet (spec 077), from the character sheet; null for NPCs until the game master gives it',
+    description: 'Height of the actor in feet, from the character sheet; null for NPCs until the game master gives it',
     example: 6,
   })
   height: number | null;
 
-  @ApiProperty({ type: [ActorRoundHazardDto], description: 'Falls and falling objects of this round (spec 077)' })
+  @ApiProperty({ type: [ActorRoundHazardDto], description: 'Falls and falling objects of this round' })
   hazards: ActorRoundHazardDto[];
 
-  @ApiProperty({ type: [LostLimbDto], description: 'Limbs lost for good (spec 079): a lost arm is useless, a lost leg crawls' })
+  @ApiProperty({ type: [LostLimbDto], description: 'Limbs lost for good: a lost arm is useless, a lost leg crawls' })
   lostLimbs: LostLimbDto[];
 
-  @ApiProperty({ type: Number, nullable: true, description: 'Round the actor died in (spec 079); null while alive' })
+  @ApiProperty({ type: Number, nullable: true, description: 'Round the actor died in; null while alive' })
   deathRound: number | null;
 
   @ApiProperty({
     type: Number,
     nullable: true,
-    description: 'Rounds left before the soul departs (60 after the death, spec 079): 0 once it left; null while alive',
+    description: 'Rounds left before the soul departs (60 after the death): 0 once it left; null while alive',
   })
   soulRoundsLeft: number | null;
 
   @ApiProperty({
     type: ActorRoundBreathDto,
     nullable: true,
-    description: 'The breath the actor holds (spec 079, C4); null while it breathes',
+    description: 'The breath the actor holds; null while it breathes',
   })
   breath: ActorRoundBreathDto | null;
 
-  @ApiProperty({ description: 'Protected from the extreme temperature of the environment (spec 079, C3)' })
+  @ApiProperty({ description: 'Protected from the extreme temperature of the environment' })
   protectedFromEnvironment: boolean;
 
   @ApiProperty({ description: 'What the character brought into the game (only in the actor round built from it)', required: false })
@@ -345,6 +349,7 @@ export class ActorRoundDto {
   }
 }
 
+@ApiSchema({ description: 'A page of actor rounds.' })
 export class CharacterRoundPageDto {
   constructor(content: ActorRoundDto[], pagination: PaginationDto) {
     this.content = content;

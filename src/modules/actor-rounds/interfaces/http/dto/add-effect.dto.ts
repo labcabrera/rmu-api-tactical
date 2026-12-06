@@ -1,8 +1,10 @@
+import { ApiSchema } from '@nestjs/swagger';
 import { IsNumber, IsObject, IsOptional, IsString } from 'class-validator';
 import { randomUUID } from 'crypto';
 import { AddEffectsCommand } from '../../../application/cqrs/commands/add-effects.command.js';
 import { ActorRoundEffect } from '../../../domain/value-objects/actor-round-effect.vo.js';
 
+@ApiSchema({ description: 'An effect to add to an actor.' })
 export class AddEffectDto {
   constructor(status: string, value?: number, rounds?: number) {
     this.status = status;

@@ -1,5 +1,5 @@
 import { OTHER_ACTION_KINDS, type OtherActionKind } from '../../../domain/value-objects/action-ap-profile.vo.js';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { PaginationDto } from '../../../../shared/interfaces/http/dto/page.dto.js';
 import { Action } from '../../../domain/aggregates/action.js';
 import type { ActionReadiness } from '../../../domain/aggregates/action.js';
@@ -15,6 +15,7 @@ import { ActionSpellDto } from './action-spell.dto.js';
 import { ActionMovementDto } from './action-movement.dto.js';
 import { ActionParryDto, ParryExclusionDto } from './action-parry.dto.js';
 
+@ApiSchema({ description: 'Action points a type of action takes: the least and the most.' })
 export class ActionApProfileDto {
   @ApiProperty({ description: 'Minimum action points to resolve the action', example: 2 })
   min: number;
@@ -23,6 +24,7 @@ export class ActionApProfileDto {
   max: number;
 }
 
+@ApiSchema({ description: 'When and why an action was resolved out of turn.' })
 export class ActionResolutionDto {
   @ApiProperty({ type: String, description: 'Normal resolution, or forced out of turn', enum: ['normal', 'forced'], example: 'normal' })
   mode: ResolutionMode;
@@ -57,6 +59,7 @@ export class ActionResolutionDto {
 }
 
 /** Workspace spec 079, A6: the stray shot an attack forced as `stray-shot` comes from (§9.7). */
+@ApiSchema({ description: 'A shot that missed and may hit someone else.' })
 export class ActionStrayShotDto {
   @ApiProperty({ description: 'stray-shot alert of the attacker it was declared from' })
   alertId: string;
@@ -72,8 +75,9 @@ export class ActionStrayShotDto {
 }
 
 /** Workspace spec 076: the reaction of an attack forced as `reaction`. */
+@ApiSchema({ description: 'Detail of a reaction action.' })
 export class ActionReactionDto {
-  @ApiProperty({ example: 'riposte' })
+  @ApiProperty({ description: 'Identifier of the talent or flaw', example: 'riposte' })
   traitId: string;
 
   @ApiProperty({ description: 'Action that triggered the reaction' })
@@ -87,12 +91,14 @@ export class ActionReactionDto {
 }
 
 /** Workspace spec 076: the weapon of a `draw_and_load` action. */
+@ApiSchema({ description: 'Detail of an action that draws or loads a weapon.' })
 export class ActionDrawAndLoadDto {
   @ApiProperty({ type: String, nullable: true, description: 'Item of the actor drawn or loaded' })
   itemId: string | null;
 }
 
 /** Workspace spec 076: the foe and the ranged weapon of an `aim` action (Sharpshooter). */
+@ApiSchema({ description: 'Detail of an aim action.' })
 export class ActionAimDto {
   @ApiProperty({ description: 'Foe aimed at' })
   targetActorId: string;
@@ -102,8 +108,9 @@ export class ActionAimDto {
 }
 
 /** Workspace spec 079, decision A5: the fixed-cost subtype of an `other` action (Table 8-1). */
+@ApiSchema({ description: 'Detail of an action of another kind.' })
 export class ActionOtherDto {
-  @ApiProperty({ enum: OTHER_ACTION_KINDS, example: 'load-crossbow' })
+  @ApiProperty({ description: 'What the action is', enum: OTHER_ACTION_KINDS, example: 'load-crossbow' })
   kind: OtherActionKind;
 
   @ApiProperty({ type: String, nullable: true, description: 'Attack of the weapon strung or loaded' })
@@ -113,6 +120,7 @@ export class ActionOtherDto {
   ap: number;
 }
 
+@ApiSchema({ description: 'An action of an actor in a round.' })
 export class ActionDto {
   @ApiProperty({ description: 'Action identifier', example: 'action-123' })
   id: string;
@@ -190,7 +198,7 @@ export class ActionDto {
   })
   carriedAp: number | null;
 
-  @ApiProperty({ description: 'Declared by the game master in a past phase of the round (workspace spec 089)', example: false })
+  @ApiProperty({ description: 'Declared by the game master in a past phase of the round', example: false })
   retroactive: boolean;
 
   @ApiProperty({ description: 'Action movement', type: ActionMovementDto, required: false })
@@ -199,7 +207,7 @@ export class ActionDto {
   @ApiProperty({ description: 'Action maneuver', type: ActionManeuverDto, required: false })
   maneuver: ActionManeuverDto | null;
 
-  @ApiProperty({ description: 'Spell of a cast_spell action (spec 030)', type: ActionSpellDto, required: false })
+  @ApiProperty({ description: 'Spell of a cast_spell action', type: ActionSpellDto, required: false })
   spell: ActionSpellDto | null;
 
   @ApiProperty({ description: 'Action attacks', type: [ActionAttackDto], required: false })
@@ -211,28 +219,28 @@ export class ActionDto {
   @ApiProperty({ description: 'Actors who cannot parry or protect, and why', type: [ParryExclusionDto], required: false })
   parryExclusions: ParryExclusionDto[];
 
-  @ApiProperty({ description: 'Procedure of a medical action (spec 068)', type: ActionMedicalDto, required: false, nullable: true })
+  @ApiProperty({ description: 'Procedure of a medical action', type: ActionMedicalDto, required: false, nullable: true })
   medical: ActionMedicalDto | null;
 
-  @ApiProperty({ description: 'Item of a use_item action (spec 068)', type: ActionUseItemDto, required: false, nullable: true })
+  @ApiProperty({ description: 'Item of a use_item action', type: ActionUseItemDto, required: false, nullable: true })
   useItem: ActionUseItemDto | null;
 
-  @ApiProperty({ description: 'Reaction of an attack forced as reaction (spec 076)', type: ActionReactionDto, nullable: true })
+  @ApiProperty({ description: 'Reaction of an attack forced as reaction', type: ActionReactionDto, nullable: true })
   reaction: ActionReactionDto | null;
 
-  @ApiProperty({ description: 'Weapon of a draw_and_load action (spec 076)', type: ActionDrawAndLoadDto, nullable: true })
+  @ApiProperty({ description: 'Weapon of a draw_and_load action', type: ActionDrawAndLoadDto, nullable: true })
   drawAndLoad: ActionDrawAndLoadDto | null;
 
-  @ApiProperty({ description: 'Foe and weapon of an aim action (spec 076)', type: ActionAimDto, nullable: true })
+  @ApiProperty({ description: 'Foe and weapon of an aim action', type: ActionAimDto, nullable: true })
   aim: ActionAimDto | null;
 
-  @ApiProperty({ description: 'Fixed-cost subtype of an other action (spec 079)', type: ActionOtherDto, nullable: true })
+  @ApiProperty({ description: 'Fixed-cost subtype of an other action', type: ActionOtherDto, nullable: true })
   otherAction: ActionOtherDto | null;
 
-  @ApiProperty({ description: 'Stray shot of an attack forced as stray-shot (spec 079)', type: ActionStrayShotDto, nullable: true })
+  @ApiProperty({ description: 'Stray shot of an attack forced as stray-shot', type: ActionStrayShotDto, nullable: true })
   strayShot: ActionStrayShotDto | null;
 
-  @ApiProperty({ description: 'Warnings of the request that did not need a confirmation (spec 068)', type: [ActionWarningDto] })
+  @ApiProperty({ description: 'Warnings of the request that did not need a confirmation', type: [ActionWarningDto] })
   warnings: ActionWarningDto[];
 
   @ApiProperty({ type: Number, description: 'Fatigue generated by the action', example: 5, required: false })
@@ -283,6 +291,7 @@ export class ActionDto {
   }
 }
 
+@ApiSchema({ description: 'A page of actions.' })
 export class ActionPageDto {
   @ApiProperty({ type: [ActionDto], description: 'Actions' })
   content: ActionDto[];

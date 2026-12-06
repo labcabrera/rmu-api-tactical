@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Logger, Param, Patch, Query, UseGuards } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
-import { ApiBody, ApiOkResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../shared/infrastructure/security/jwt-auth.guard.js';
 import { ResolveManeuverCommand } from '../../application/cqrs/commands/resolve-maneuver.command.js';
 import { GetManeuverModifiersQuery } from '../../application/cqrs/queries/get-maneuver-modifiers.query.js';
@@ -19,7 +19,6 @@ import { SKILL_RELATIONS } from '../../domain/services/skill-aids.js';
 
 @UseGuards(JwtAuthGuard, ActionAccessGuard)
 @Controller('v1/actions')
-@ApiTags('Actions')
 export class ManeuverController {
   private readonly logger = new Logger(ManeuverController.name);
 
@@ -30,30 +29,37 @@ export class ManeuverController {
 
   @ActionAccess('read')
   @Get(':id/maneuver/modifiers')
-  @ApiOperation({ operationId: 'getManeuverModifiers', summary: 'Modifiers a declared maneuver can take' })
+  @ApiTags('Movement and maneuvers')
+  @ApiOperation({
+    operationId: 'getManeuverModifiers',
+    summary: 'List the modifiers of a maneuver',
+    description:
+      'Returns the modifiers a declared maneuver can take, with the skill bonus of the actor and the options the query asks about: another skill, a similar skill, helpers or a feat of strength.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the action' })
   @ApiQuery({ name: 'skillId', required: false, description: 'Skill to roll with instead of the declared one' })
   @ApiQuery({ name: 'specialization', required: false, description: 'Specialization of the skill' })
   @ApiQuery({
     name: 'purpose',
     required: false,
     enum: MANEUVER_PURPOSES,
-    description: 'What the maneuver is for (spec 079: adrenal, fortitude, feat-of-strength)',
+    description: 'What the maneuver is for (adrenal, fortitude, feat-of-strength)',
   })
-  @ApiQuery({ name: 'similarTo', required: false, description: 'Spec 079: skill the maneuver needs; the one rolled is similar' })
-  @ApiQuery({ name: 'similarSpecialization', required: false, description: 'Spec 079: specialization of the skill needed' })
-  @ApiQuery({ name: 'similarity', required: false, description: 'Spec 079: 0, -25 or -50' })
-  @ApiQuery({ name: 'relation', required: false, enum: SKILL_RELATIONS, description: 'Spec 079: relation the game master rules' })
+  @ApiQuery({ name: 'similarTo', required: false, description: 'Skill the maneuver needs; the one rolled is similar' })
+  @ApiQuery({ name: 'similarSpecialization', required: false, description: 'Specialization of the skill needed' })
+  @ApiQuery({ name: 'similarity', required: false, description: '0, -25 or -50' })
+  @ApiQuery({ name: 'relation', required: false, enum: SKILL_RELATIONS, description: 'Relation the game master rules' })
   @ApiQuery({
     name: 'complementary',
     required: false,
     isArray: true,
-    description: 'Spec 079: helpers as `actorId:skillId:specialization` (actorId empty: the actor itself), repeated',
+    description: 'Helpers as `actorId:skillId:specialization` (actorId empty: the actor itself), repeated',
   })
-  @ApiQuery({ name: 'loadWeight', required: false, description: 'Spec 079, feat-of-strength: weight of the load in pounds' })
-  @ApiQuery({ name: 'mechanicalFactor', required: false, description: 'Spec 079, feat-of-strength: 0.01-1' })
-  @ApiQuery({ name: 'bodyWeight', required: false, description: 'Spec 079, feat-of-strength: body weight of an actor without a sheet' })
-  @ApiQuery({ name: 'strengthBonus', required: false, description: 'Spec 079, feat-of-strength: St bonus of an actor without a sheet' })
-  @ApiOkResponse({ type: ManeuverModifiersDto, description: 'Success' })
+  @ApiQuery({ name: 'loadWeight', required: false, description: 'feat-of-strength: weight of the load in pounds' })
+  @ApiQuery({ name: 'mechanicalFactor', required: false, description: 'feat-of-strength: 0.01-1' })
+  @ApiQuery({ name: 'bodyWeight', required: false, description: 'feat-of-strength: body weight of an actor without a sheet' })
+  @ApiQuery({ name: 'strengthBonus', required: false, description: 'feat-of-strength: St bonus of an actor without a sheet' })
+  @ApiOkResponse({ type: ManeuverModifiersDto, description: 'The modifiers and the bonus of the maneuver' })
   @ApiErrors({ 400: 'Bad request, invalid data', 404: 'Action not found' })
   async getManeuverModifiers(
     @Param('id') id: string,
@@ -77,8 +83,14 @@ export class ManeuverController {
   @ActionAccess('act')
   @Patch(':id/maneuver/resolve')
   @ApiBody({ type: ResolveManeuverDto })
-  @ApiOperation({ operationId: 'resolveManeuver', summary: 'Resolve maneuver' })
-  @ApiOkResponse({ type: ActionDto, description: 'Success' })
+  @ApiTags('Movement and maneuvers')
+  @ApiOperation({
+    operationId: 'resolveManeuver',
+    summary: 'Resolve a maneuver',
+    description: 'Resolves a maneuver with its roll, difficulty and modifiers, and applies its result.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the action' })
+  @ApiOkResponse({ type: ActionDto, description: 'The action after the step' })
   @ApiErrors({ 400: 'Bad request, invalid data' })
   async resolveManeuver(@Param('id') id: string, @Body() dto: ResolveManeuverDto, @CurrentUser() user: AuthenticatedUser) {
     this.logger.debug(`Resolving maneuver: ${JSON.stringify(dto)} for user ${user.id}`);

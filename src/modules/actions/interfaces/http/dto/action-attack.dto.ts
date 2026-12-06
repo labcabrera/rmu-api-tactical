@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { ActionAttack, type ActionAttackReaction } from '../../../domain/value-objects/action-attack.vo.js';
 import type { AttackStatus } from '../../../domain/value-objects/attack-status.vo.js';
 import type { ShieldManeuver } from '../../../domain/value-objects/shield-maneuver.vo.js';
@@ -9,8 +9,9 @@ import { ActionAttackResultsDto } from './action-attack-results.dto.js';
 import { ActionAttackRollDto } from './action-attack-roll.dto.js';
 
 /** Workspace spec 076: the reaction talent the attack comes from. */
+@ApiSchema({ description: 'A reaction of a talent to an attack.' })
 export class ActionAttackReactionDto {
-  @ApiProperty({ example: 'riposte' })
+  @ApiProperty({ description: 'Identifier of the talent or flaw', example: 'riposte' })
   traitId: string;
 
   @ApiProperty({ description: 'Action that triggered the reaction' })
@@ -21,6 +22,7 @@ export class ActionAttackReactionDto {
 }
 
 /** Workspace spec 077, decisions A1.2-A1.5: the Shield maneuver the defender rolls against the attack. */
+@ApiSchema({ description: 'A shield maneuver of a defender against an attack.' })
 export class ShieldManeuverDto {
   @ApiProperty({ description: 'Defender whose shield covers the attack' })
   targetId: string;
@@ -34,16 +36,16 @@ export class ShieldManeuverDto {
   @ApiProperty({ type: [KeyValueModifierDto], description: 'Shield DB and blocking the attack takes when it passes' })
   modifiers: KeyValueModifierDto[];
 
-  @ApiProperty({ type: Number, required: false, nullable: true, example: 61 })
+  @ApiProperty({ description: 'The roll', type: Number, required: false, nullable: true, example: 61 })
   roll?: number | null;
 
-  @ApiProperty({ type: String, required: false, nullable: true, example: 'm' })
+  @ApiProperty({ description: 'Difficulty of the roll', type: String, required: false, nullable: true, example: 'm' })
   difficulty?: string | null;
 
   @ApiProperty({ type: Number, required: false, nullable: true, description: 'Penalties of the defender', example: -10 })
   penalty?: number | null;
 
-  @ApiProperty({ type: Number, required: false, nullable: true, example: 96 })
+  @ApiProperty({ description: 'Total of the roll with its modifiers', type: Number, required: false, nullable: true, example: 96 })
   total?: number | null;
 
   @ApiProperty({ type: String, required: false, nullable: true, description: 'Result of the absolute table', example: 'success' })
@@ -66,8 +68,13 @@ export class ShieldManeuverDto {
 }
 
 /** Workspace spec 079, A7: the result of a disarm on Table 9-7a. */
+@ApiSchema({ description: 'Result of an attack to disarm.' })
 export class ActionAttackDisarmDto {
-  @ApiProperty({ enum: ['absolute-failure', 'failure', 'partial', 'success', 'absolute-success'], example: 'success' })
+  @ApiProperty({
+    description: 'Result of the disarm',
+    enum: ['absolute-failure', 'failure', 'partial', 'success', 'absolute-success'],
+    example: 'success',
+  })
   result: string;
 
   @ApiProperty({ description: 'Disarm total read on Table 9-7a', example: 143 })
@@ -80,6 +87,7 @@ export class ActionAttackDisarmDto {
   unusual: boolean;
 }
 
+@ApiSchema({ description: 'An attack of an action against one target.' })
 export class ActionAttackDto {
   @ApiProperty({ description: 'Name of the attack', example: 'mainHand' })
   public attackName: string;
@@ -107,13 +115,13 @@ export class ActionAttackDto {
   })
   public status: AttackStatus;
 
-  @ApiProperty({ type: ActionAttackReactionDto, required: false, description: 'Reaction talent of the attack (spec 076)' })
+  @ApiProperty({ type: ActionAttackReactionDto, required: false, description: 'Reaction talent of the attack' })
   public reaction?: ActionAttackReaction;
 
-  @ApiProperty({ type: ShieldManeuverDto, required: false, description: 'Shield maneuver of the defender (spec 077)' })
+  @ApiProperty({ type: ShieldManeuverDto, required: false, description: 'Shield maneuver of the defender' })
   public shieldManeuver?: ShieldManeuverDto;
 
-  @ApiProperty({ type: ActionAttackDisarmDto, required: false, description: 'Result of a disarm (spec 079)' })
+  @ApiProperty({ type: ActionAttackDisarmDto, required: false, description: 'Result of a disarm' })
   public disarm?: ActionAttackDisarmDto;
 
   static fromEntity(entity: ActionAttack): ActionAttackDto {

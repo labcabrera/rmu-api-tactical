@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import type { BodySide } from '../../../domain/value-objects/injury.vo.js';
 import {
   LOST_LIMB_LOCATIONS,
@@ -8,20 +8,21 @@ import {
 } from '../../../domain/value-objects/lost-limb.vo.js';
 
 /** Workspace spec 079, C1: a limb the actor lost for good. */
+@ApiSchema({ description: 'A limb an actor lost.' })
 export class LostLimbDto {
-  @ApiProperty({ type: String, enum: LOST_LIMB_LOCATIONS })
+  @ApiProperty({ description: 'Part of the body', type: String, enum: LOST_LIMB_LOCATIONS })
   location: LostLimbLocation;
 
-  @ApiProperty({ type: String, enum: ['left', 'right'] })
+  @ApiProperty({ description: 'Side of the body: left or right', type: String, enum: ['left', 'right'] })
   side: BodySide;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'When it was lost' })
   at: string;
 
-  @ApiProperty({ type: String, enum: ['amputation', 'limb-loss'], required: false })
+  @ApiProperty({ description: 'What caused it', type: String, enum: ['amputation', 'limb-loss'], required: false })
   cause?: LostLimbCause;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'Identifier of the game where it happened', required: false })
   tacticalGameId?: string;
 
   @ApiProperty({ required: false, description: 'The injury that cost the limb' })

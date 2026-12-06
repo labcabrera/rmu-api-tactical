@@ -1,6 +1,6 @@
 import { LostLimbDto } from '../../../../actor-rounds/interfaces/http/dto/lost-limb.dto.js';
 import { ItemConsumedDto, TemporaryModifierDto } from '../../../../actor-rounds/interfaces/http/dto/temporary-modifier.dto.js';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ArrayUnique, IsArray, IsIn, IsString, ValidateNested } from 'class-validator';
 import type { CharacterCondition } from '../../../../actor-rounds/domain/value-objects/injury.vo.js';
@@ -14,25 +14,27 @@ import type {
   TacticalItemOutcome,
 } from '../../../domain/value-objects/tactical-game-outcome.vo.js';
 
+@ApiSchema({ description: 'Hits of a character at the start and at the end of a game.' })
 export class OutcomeHpDto {
-  @ApiProperty()
+  @ApiProperty({ description: 'Hits at the start of the game' })
   start: number;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Hits at the end of the game' })
   end: number;
 
   @ApiProperty({ description: 'end - start' })
   delta: number;
 }
 
+@ApiSchema({ description: 'What a game leaves in a character: hits, fatigue, injuries, items and fate.' })
 export class TacticalGameOutcomeCharacterDto {
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier of the actor' })
   actorId: string;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier of the character in the campaign' })
   characterId: string;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Name' })
   name: string;
 
   @ApiProperty({ type: OutcomeHpDto })
@@ -41,7 +43,7 @@ export class TacticalGameOutcomeCharacterDto {
   @ApiProperty({
     type: OutcomeHpDto,
     required: false,
-    description: 'Fatigue penalty points (0-50) at the start and end of the game (spec 077); missing keeps the fatigue',
+    description: 'Fatigue penalty points (0-50) at the start and end of the game; missing keeps the fatigue',
   })
   fatigue?: OutcomeHpDto;
 
@@ -54,13 +56,13 @@ export class TacticalGameOutcomeCharacterDto {
   @ApiProperty({ type: [InjuryDto], description: 'Final state of every injury of the actor' })
   injuries: InjuryDto[];
 
-  @ApiProperty({ type: [String] })
+  @ApiProperty({ description: 'Injuries the character got in the game', type: [String] })
   injuriesAdded: string[];
 
-  @ApiProperty({ type: [String] })
+  @ApiProperty({ description: 'Injuries the character had that changed in the game', type: [String] })
   injuriesUpdated: string[];
 
-  @ApiProperty({ type: [String] })
+  @ApiProperty({ description: 'Injuries the character had that healed in the game', type: [String] })
   injuriesHealed: string[];
 
   @ApiProperty({ type: [Object], description: 'Dead, unconscious or permanently unconscious at the end' })
@@ -69,22 +71,27 @@ export class TacticalGameOutcomeCharacterDto {
   @ApiProperty({ type: [String], description: 'Conditions it brought that ended in the game' })
   conditionsResolved: string[];
 
-  @ApiProperty({ type: String, enum: CHARACTER_FATES, required: false })
+  @ApiProperty({
+    description: 'Fate of the actor: what happens to it after the game',
+    type: String,
+    enum: CHARACTER_FATES,
+    required: false,
+  })
   fate?: CharacterFate;
 
-  @ApiProperty({ type: [Object], description: 'Modifiers the items of the character got in the game (spec 019)' })
+  @ApiProperty({ type: [Object], description: 'Modifiers the items of the character got in the game' })
   items: TacticalItemOutcome[];
 
-  @ApiProperty({ type: [ItemConsumedDto], description: 'Spec 068: units of strategic items spent in the game' })
+  @ApiProperty({ type: [ItemConsumedDto], description: 'Units of strategic items spent in the game' })
   itemsConsumed: ItemConsumedDto[];
 
-  @ApiProperty({ type: [TemporaryModifierDto], description: 'Spec 068: temporary modifiers created in the game' })
+  @ApiProperty({ type: [TemporaryModifierDto], description: 'Temporary modifiers created in the game' })
   temporaryModifiers: TemporaryModifierDto[];
 
-  @ApiProperty({ type: [LostLimbDto], description: 'Spec 079: every limb lost at the end of the game' })
+  @ApiProperty({ type: [LostLimbDto], description: 'Every limb lost at the end of the game' })
   lostLimbs: LostLimbDto[];
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'When the outcome was applied to the character', required: false })
   appliedAt?: string;
 
   @ApiProperty({ required: false, description: 'Error of the last attempt to apply it' })
@@ -106,14 +113,15 @@ export class TacticalGameOutcomeCharacterDto {
   }
 }
 
+@ApiSchema({ description: 'The outcome of a finished game, by character.' })
 export class TacticalGameOutcomeDto {
-  @ApiProperty()
+  @ApiProperty({ description: 'When the game finished' })
   finishedAt: string;
 
   @ApiProperty({ required: false, description: 'When every character was applied to the strategic model' })
   appliedAt?: string;
 
-  @ApiProperty({ type: [TacticalGameOutcomeCharacterDto] })
+  @ApiProperty({ description: 'Outcome by character', type: [TacticalGameOutcomeCharacterDto] })
   characters: TacticalGameOutcomeCharacterDto[];
 
   static fromEntity(entity: TacticalGameOutcome): TacticalGameOutcomeDto {
@@ -125,14 +133,15 @@ export class TacticalGameOutcomeDto {
   }
 }
 
+@ApiSchema({ description: 'An actor whose fate has to be decided before the game finishes.' })
 export class AtRiskActorDto {
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier of the actor' })
   actorId: string;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier of the character in the campaign' })
   characterId: string;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Name' })
   name: string;
 
   @ApiProperty({ description: 'Hits per round of its injuries' })
@@ -147,8 +156,9 @@ export class AtRiskActorDto {
 }
 
 /** `GET /v1/tactical-games/:id/finish-preview`: the data of the finish dialog. */
+@ApiSchema({ description: 'What a game would finish with.' })
 export class FinishPreviewDto {
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier of the game' })
   gameId: string;
 
   @ApiProperty({ type: [TacticalGameOutcomeCharacterDto], description: 'The outcome the game would finish with (no fates)' })
@@ -158,16 +168,18 @@ export class FinishPreviewDto {
   atRisk: AtRiskActorDto[];
 }
 
+@ApiSchema({ description: 'The fate decided for an actor at risk.' })
 export class ActorFateDto implements ActorFate {
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier of the actor' })
   @IsString()
   actorId: string;
 
-  @ApiProperty({ type: String, enum: CHARACTER_FATES })
+  @ApiProperty({ description: 'Fate decided for the actor', type: String, enum: CHARACTER_FATES })
   @IsIn(CHARACTER_FATES)
   fate: CharacterFate;
 }
 
+@ApiSchema({ description: 'Data to finish a game.' })
 export class FinishGameDto {
   @ApiProperty({ type: [ActorFateDto], description: 'Fate of each character at risk (bleeding or dying)' })
   @IsArray()

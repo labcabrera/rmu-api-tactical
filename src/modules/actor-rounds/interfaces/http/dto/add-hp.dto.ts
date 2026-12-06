@@ -1,7 +1,8 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { IsNumber } from 'class-validator';
 import { AdjustHpCommand } from '../../../application/cqrs/commands/adjust-hp.command.js';
 
+@ApiSchema({ description: 'Hits to take from or give to an actor.' })
 export class AddHpDto {
   constructor(dmg: number) {
     this.dmg = dmg;

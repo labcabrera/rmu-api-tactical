@@ -1,3 +1,4 @@
+import { ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsArray, IsNumber, IsString, ValidateNested } from 'class-validator';
 import { ActorRoundPenaltyModifier } from '../../../domain/value-objects/actor-round-penalty-modifier.vo.js';
@@ -22,6 +23,7 @@ export class ActorRoundPenaltyModifierDto {
   }
 }
 
+@ApiSchema({ description: 'A penalty of an actor in a round.' })
 export class ActorRoundPenaltyDto {
   @IsArray()
   @ValidateNested({ each: true })

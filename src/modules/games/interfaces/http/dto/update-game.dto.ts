@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Min, ValidateNested } from 'class-validator';
 import { UpdateGameCommand } from '../../../application/cqrs/commands/update-game.command.js';
@@ -6,6 +6,7 @@ import { GameEnvironmentDto } from './game-environment.dto.js';
 import { UpdateEnvironmentFactionDto } from './environment-faction.dto.js';
 import { PSYCHOLOGY_RULES, type PsychologyRules } from '../../../domain/value-objects/game-side.vo.js';
 
+@ApiSchema({ description: 'Changes to a game. Only the fields sent change.' })
 export class UpdateGameDto {
   // Every field is optional: a PATCH changes what it sends (rmu-mfe-tactical sends only imageUrl) [F-tactical-12].
   @ApiPropertyOptional({ type: String, description: 'Name of the game', example: 'Mordor Game 1' })
@@ -31,7 +32,7 @@ export class UpdateGameDto {
 
   @ApiPropertyOptional({
     type: UpdateEnvironmentFactionDto,
-    description: 'Renames the environment faction (spec 055), only in a created game',
+    description: 'Renames the environment faction, only in a created game',
   })
   @IsOptional()
   @ValidateNested()
@@ -41,7 +42,7 @@ export class UpdateGameDto {
   @ApiPropertyOptional({
     type: String,
     enum: PSYCHOLOGY_RULES,
-    description: 'Workspace spec 100: fear alerts by heads (book) or by levels (house); only in a created game (409 err-game-not-created)',
+    description: 'Fear alerts by heads (book) or by levels (house); only in a created game (409 err-game-not-created)',
   })
   @IsOptional()
   @IsIn(PSYCHOLOGY_RULES)

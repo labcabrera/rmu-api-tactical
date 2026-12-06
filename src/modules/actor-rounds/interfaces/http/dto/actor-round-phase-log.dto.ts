@@ -1,6 +1,7 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { ActorRoundPhaseLog } from '../../../domain/value-objects/actor-round-phase-log.vo.js';
 
+@ApiSchema({ description: 'What an actor did in a phase.' })
 export class ActorRoundPhaseLogDto {
   @ApiProperty({ description: 'Action phase (1-4)', example: 2 })
   phase: number;

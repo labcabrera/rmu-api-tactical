@@ -102,7 +102,7 @@ export class ActionManeuverResultDto {
 
   @ApiProperty({
     type: String,
-    description: 'Talent that changed the result of the table (spec 076)',
+    description: 'Talent that changed the result of the table',
     enum: ['unusual-luck', 'absolute-ease', 'absolute-disaster'],
     required: false,
   })
@@ -110,7 +110,7 @@ export class ActionManeuverResultDto {
 
   @ApiProperty({
     description:
-      'grapple-escape (spec 077): per grapple, the roll, total, modifiers, percent taken off, percent left, whether it was ' +
+      'grapple-escape: per grapple, the roll, total, modifiers, percent taken off, percent left, whether it was ' +
       'released and whether an absolute failure of Contortions tightened it',
     type: [GrappleEscapeResultDto],
     required: false,
@@ -118,7 +118,7 @@ export class ActionManeuverResultDto {
   grappleEscape?: GrappleEscapeResult[];
 
   @ApiProperty({
-    description: 'fall-control (spec 077): critical severity steps of the fall, +1 absolute failure, -1 success, -2 absolute success',
+    description: 'fall-control: critical severity steps of the fall, +1 absolute failure, -1 success, -2 absolute success',
     required: false,
     example: -1,
   })
@@ -126,7 +126,7 @@ export class ActionManeuverResultDto {
 
   @ApiProperty({
     description:
-      'feat-of-strength (spec 079): load, mechanical factor, effective load, body weight, Adrenal Strength multiplier, St ' +
+      'feat-of-strength: load, mechanical factor, effective load, body weight, Adrenal Strength multiplier, St ' +
       'bonus, percent, percent less 2 x St, difficulty of Table 5-2 and whether it is beyond the table',
     required: false,
     type: Object,
@@ -135,7 +135,7 @@ export class ActionManeuverResultDto {
 
   @ApiProperty({
     description:
-      'adrenal and fortitude (spec 079): kind, rounds of the benefit, first round, doubled first round, partial, mental ' +
+      'adrenal and fortitude: kind, rounds of the benefit, first round, doubled first round, partial, mental ' +
       'block set or lifted, and the fatigue of an absolute failure of Fortitude',
     required: false,
     type: Object,

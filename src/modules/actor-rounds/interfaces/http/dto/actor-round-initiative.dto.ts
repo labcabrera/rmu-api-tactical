@@ -1,7 +1,8 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { IsOptional } from 'class-validator';
 import { ActorRoundInitiative } from '../../../domain/value-objects/actor-round-initiative.vo.js';
 
+@ApiSchema({ description: 'Initiative of an actor in a round.' })
 export class ActorRoundInitiativeDto {
   @ApiProperty({ description: 'Base initiative value' })
   base: number;
@@ -25,11 +26,11 @@ export class ActorRoundInitiativeDto {
   @IsOptional()
   reflexes?: number;
 
-  @ApiProperty({ description: 'Fighting style bonus (spec 032), already in the total', required: false, example: 5 })
+  @ApiProperty({ description: 'Fighting style bonus, already in the total', required: false, example: 5 })
   @IsOptional()
   style?: number;
 
-  @ApiProperty({ description: 'What the actor lowered it by (spec 083), already in the total', required: false, example: -5 })
+  @ApiProperty({ description: 'What the actor lowered it by, already in the total', required: false, example: -5 })
   @IsOptional()
   lowered?: number;
 

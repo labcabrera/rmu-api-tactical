@@ -1,3 +1,4 @@
+import { ApiSchema } from '@nestjs/swagger';
 import type { InjurySource } from './injury.vo.js';
 
 /** Bonus of the attacker against the foe it inflicted a critical on (Pressing the Advantage). */
@@ -167,6 +168,7 @@ export const AP_EFFECT_STATUSES = [
   MANUAL_AP,
 ];
 
+@ApiSchema({ description: 'An effect on an actor, such as stun or bleeding.' })
 export class ActorRoundEffect {
   constructor(
     public readonly id: string,

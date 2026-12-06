@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { IsNotEmpty, IsString } from 'class-validator';
 import { PaginationDto } from '../../../../shared/interfaces/http/dto/page.dto.js';
 import { Game } from '../../../domain/aggregates/game.js';
@@ -12,6 +12,7 @@ import { GameSideDto } from './game-side.dto.js';
 import { PSYCHOLOGY_RULES, type PsychologyRules } from '../../../domain/value-objects/game-side.vo.js';
 import type { TacticalGameAccess } from '../../../domain/value-objects/strategic-member.vo.js';
 
+@ApiSchema({ description: 'A tactical game.' })
 export class GameDto {
   @ApiProperty({ description: 'Game identifier', example: 'lotr' })
   id: string;
@@ -46,17 +47,17 @@ export class GameDto {
 
   @ApiProperty({
     type: [GameSideDto],
-    description: 'Workspace spec 100: the sides of the game; without sides defined, one per faction (id = faction id, name null)',
+    description: 'The sides of the game; without sides defined, one per faction (id = faction id, name null)',
   })
   sides: GameSideDto[];
 
-  @ApiProperty({ description: 'Workspace spec 100: the game master defined the sides (false: one side per faction)' })
+  @ApiProperty({ description: 'The game master defined the sides (false: one side per faction)' })
   sidesDefined: boolean;
 
   @ApiProperty({
     type: String,
     enum: PSYCHOLOGY_RULES,
-    description: 'Workspace spec 100: fear alerts of the upkeep by heads (book) or by levels (house)',
+    description: 'Fear alerts of the upkeep by heads (book) or by levels (house)',
   })
   psychologyRules: PsychologyRules;
 
@@ -67,7 +68,7 @@ export class GameDto {
   environment: GameEnvironmentDto | undefined;
 
   @ApiProperty({
-    description: 'The environment faction (spec 055): the NPCs of no player, owned by the game master',
+    description: 'The environment faction: the NPCs of no player, owned by the game master',
     type: EnvironmentFactionDto,
     nullable: true,
   })
@@ -76,8 +77,7 @@ export class GameDto {
   @ApiProperty({
     type: Object,
     description:
-      'Fear triggers already alerted (spec 068): by side `side:<sideId>` and by actor `actor:<actorId>` since spec 100; ' +
-      'older games keep keys by faction id',
+      'Fear triggers already alerted: by side `side:<sideId>` and by actor `actor:<actorId>`; ' + 'older games keep keys by faction id',
   })
   fearThresholdsAlerted: Record<string, string[]>;
 
@@ -92,26 +92,26 @@ export class GameDto {
 
   @ApiProperty({
     type: String,
-    description: 'Owner of the strategic game, who also manages this game (spec 021); missing in games not migrated yet',
+    description: 'Owner of the strategic game, who also manages this game; missing in games not migrated yet',
     required: false,
     example: 'user-456',
   })
   strategicGameOwner?: string;
 
-  @ApiProperty({ type: String, description: 'accessType of the strategic game: who reads this game (spec 021)', example: 'private' })
+  @ApiProperty({ type: String, description: 'accessType of the strategic game: who reads this game', example: 'private' })
   accessType: string;
 
   @ApiProperty({
     type: String,
     enum: ['read', 'act', 'manage'],
     description:
-      'Workspace spec 072: what the caller does with the game. manage: change, play and delete it; act: act for some of its ' +
+      'What the caller does with the game. manage: change, play and delete it; act: act for some of its ' +
       'actors (owner or faction player); read: only read it',
     example: 'read',
   })
   access: TacticalGameAccess;
 
-  @ApiProperty({ description: 'Outcome of a finished game (spec 013)', type: () => TacticalGameOutcomeDto, required: false })
+  @ApiProperty({ description: 'Outcome of a finished game', type: () => TacticalGameOutcomeDto, required: false })
   outcome?: TacticalGameOutcomeDto;
 
   /** The members and faction players of the game stay out: only the `access` of the caller goes (spec 072). */
@@ -143,6 +143,7 @@ export class GameDto {
   }
 }
 
+@ApiSchema({ description: 'A page of games.' })
 export class GamePageDto {
   constructor(content: GameDto[] = [], pagination: PaginationDto = new PaginationDto()) {
     this.content = content;

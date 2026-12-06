@@ -1,9 +1,10 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 import type { UseHerbResult } from '../../../application/cqrs/handlers/use-herb.handler.js';
 import { ActorRoundDto } from './actor-round.dto.js';
 
 /** `POST /v1/actor-rounds/:id/herbs` (workspace spec 062). */
+@ApiSchema({ description: 'The herb an actor uses.' })
 export class UseHerbDto {
   @ApiProperty({ description: 'Strategic item of the character of the actor: a herb with heal or stun relief' })
   @IsString()
@@ -18,15 +19,17 @@ export class UseHerbDto {
   roll?: number;
 }
 
+@ApiSchema({ description: 'The herb that was used.' })
 export class HerbItemDto {
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier' })
   id: string;
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier of the item type in the catalog' })
   itemTypeId: string;
-  @ApiProperty()
+  @ApiProperty({ description: 'Name' })
   name: string;
 }
 
+@ApiSchema({ description: 'What a herb did to an actor.' })
 export class UseHerbResultDto {
   @ApiProperty({ type: ActorRoundDto })
   actorRound: ActorRoundDto;

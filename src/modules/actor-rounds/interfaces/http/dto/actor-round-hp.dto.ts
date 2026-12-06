@@ -1,6 +1,7 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { ActorRoundHP } from '../../../domain/value-objects/actor-round-hp.vo.js';
 
+@ApiSchema({ description: 'Hits of an actor in a round.' })
 export class ActorRoundHPDto {
   @ApiProperty({ description: 'Base initiative value' })
   max: number;

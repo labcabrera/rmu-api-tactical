@@ -1,16 +1,17 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsArray, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { ResolveBreakageCheckCommand } from '../../../application/cqrs/commands/resolve-breakage-check.command.js';
 import type { BreakageCheckResult } from '../../../domain/aggregates/actor-round.js';
 
+@ApiSchema({ description: 'A modifier of a breakage check.' })
 export class BreakageModifierDto {
-  @ApiProperty({ example: 'gm' })
+  @ApiProperty({ description: 'Name of the modifier', example: 'gm' })
   @IsString()
   @IsNotEmpty()
   key: string;
 
-  @ApiProperty({ example: -10 })
+  @ApiProperty({ description: 'Value of the modifier', example: -10 })
   @IsNumber()
   value: number;
 
@@ -20,6 +21,7 @@ export class BreakageModifierDto {
   rule?: string;
 }
 
+@ApiSchema({ description: 'A breakage check of an item.' })
 export class ResolveBreakageCheckDto {
   @ApiProperty({ description: 'Item of the actor to check (`items[].itemId` of the actor round)', example: 'item-001' })
   @IsString()
@@ -67,23 +69,27 @@ export class ResolveBreakageCheckDto {
   }
 }
 
+@ApiSchema({ description: 'Result of a breakage check of an item.' })
 export class BreakageCheckResultDto {
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier of the item' })
   itemId: string;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'The roll' })
   roll: number;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Whether the unmodified roll was 66' })
   unmodified66: boolean;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Total of the roll with its modifiers' })
   total: number;
 
-  @ApiProperty({ type: [BreakageModifierDto] })
+  @ApiProperty({ description: 'Modifiers that make up the total', type: [BreakageModifierDto] })
   breakdown: BreakageModifierDto[];
 
-  @ApiProperty({ enum: ['absolute-failure', 'failure', 'partial-success', 'success', 'absolute-success'] })
+  @ApiProperty({
+    description: 'Whether the item broke',
+    enum: ['absolute-failure', 'failure', 'partial-success', 'success', 'absolute-success'],
+  })
   result: string;
 
   @ApiProperty({ description: 'Damage (or repair) added to the item', required: false, type: Object })

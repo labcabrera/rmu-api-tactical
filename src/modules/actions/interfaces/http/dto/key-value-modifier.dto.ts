@@ -1,7 +1,8 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import type { ModifierGroup, ModifierParams } from '../../../domain/value-objects/key-value-modifier.vo.js';
 import { KeyValueModifier } from '../../../domain/value-objects/key-value-modifier.vo.js';
 
+@ApiSchema({ description: 'A named modifier of a roll.' })
 export class KeyValueModifierDto {
   @ApiProperty({ description: 'Key of the modifier', example: 'difficulty' })
   key: string;

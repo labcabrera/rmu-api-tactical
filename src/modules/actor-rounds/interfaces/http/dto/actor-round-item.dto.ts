@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import {
   type ActorRoundItem,
   ActorRoundItems,
@@ -8,20 +8,25 @@ import {
   type SpentCoating,
 } from '../../../domain/value-objects/actor-round-item.vo.js';
 
+@ApiSchema({ description: 'An item an actor carries in a round.' })
 export class ActorRoundItemDto {
   @ApiProperty({ description: 'Strategic item identifier', example: 'item-001' })
   itemId: string;
 
-  @ApiProperty({ example: 'Broadsword' })
+  @ApiProperty({ description: 'Name', example: 'Broadsword' })
   name: string;
 
-  @ApiProperty({ required: false, example: 'broadsword' })
+  @ApiProperty({ description: 'Identifier of the item type in the catalog', required: false, example: 'broadsword' })
   itemTypeId?: string;
 
-  @ApiProperty({ enum: ['weapon', 'shield', 'armor', 'other'] })
+  @ApiProperty({ description: 'Kind of item', enum: ['weapon', 'shield', 'armor', 'other'] })
   kind: string;
 
-  @ApiProperty({ required: false, enum: ['mainHand', 'offHand', 'body', 'head', 'arms', 'legs'] })
+  @ApiProperty({
+    description: 'Where the actor carries it',
+    required: false,
+    enum: ['mainHand', 'offHand', 'body', 'head', 'arms', 'legs'],
+  })
   slot?: string;
 
   @ApiProperty({ type: Number, description: 'Strength for the breakage checks', nullable: true, example: 80 })
@@ -40,13 +45,13 @@ export class ActorRoundItemDto {
   coating?: ItemCoating | null;
 
   @ApiProperty({
-    description: 'The coating it brought, spent in the game, by its appliedAt (`true` in rounds stored before spec 044)',
+    description: 'The coating it brought, spent in the game, by its appliedAt (`true` in rounds stored by early versions)',
     type: Object,
     required: false,
   })
   coatingSpent?: SpentCoating;
 
-  @ApiProperty({ description: 'Dropped by a broken actor (spec 068): out of its hands, still in its inventory', required: false })
+  @ApiProperty({ description: 'Dropped by a broken actor: out of its hands, still in its inventory', required: false })
   dropped?: boolean;
 
   static fromEntity(entity: ActorRoundItem): ActorRoundItemDto {

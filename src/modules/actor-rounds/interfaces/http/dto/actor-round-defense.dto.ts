@@ -1,7 +1,8 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { ActorRoundDefense } from '../../../domain/value-objects/actor-round-defense.vo.js';
 import { ActorRoundShieldDto } from './actor-round-shield.dto.js';
 
+@ApiSchema({ description: 'Defensive bonus of an actor in a round and what makes it up.' })
 export class ActorRoundDefenseDto {
   @ApiProperty({ description: 'Defensive bonus' })
   bd: number;
