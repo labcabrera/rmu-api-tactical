@@ -80,6 +80,7 @@ fails startup on a missing required variable. The main ones:
 | `RMU_IAM_TOKEN_URI`, `RMU_IAM_CLIENT_ID`, `RMU_IAM_CLIENT_SECRET` | yes | Service token for the calls made outside a request |
 | `RMU_KAFKA_BROKERS`, `RMU_KAFKA_CLIENT_ID` | yes | Kafka connection |
 | `RMU_API_STRATEGIC_URI`, `RMU_API_CORE_URI`, `RMU_API_ATTACK_TABLES_URI`, `RMU_API_NPCS_URI`, `RMU_API_ITEMS_URI` | yes | The other RMU APIs |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | no | OpenTelemetry collector that receives traces, metrics and logs; empty turns telemetry off |
 
 Every variable, with its default, is in [docs/architecture/configuration.md](docs/architecture/configuration.md).
 

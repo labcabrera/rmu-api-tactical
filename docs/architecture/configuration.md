@@ -26,6 +26,7 @@ The service has no profiles. The same image runs in every environment and only i
 | --- | --- | --- | --- | --- | --- |
 | `PORT` | HTTP port. | Integer | No | `3003` | No |
 | `LOG_LEVEL` | Lowest log level written: `error`, `warn`, `info`, `debug` or `verbose`. | String | No | `info` | No |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Base address of the OpenTelemetry collector. Empty turns telemetry off. The other `OTEL_*` variables are in [Observability](observability.md#telemetry). | URI | No | - | No |
 | `RMU_MONGO_TACTICAL_URI` | Connection string of the tactical database. | URI | Yes | - | Yes |
 | `RMU_API_CORE_URI` | Base URL of rmu-api-core, version segment included. | URI | Yes | - | No |
 | `RMU_API_STRATEGIC_URI` | Base URL of rmu-api-strategic, version segment included. | URI | Yes | - | No |
