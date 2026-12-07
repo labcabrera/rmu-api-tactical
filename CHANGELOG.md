@@ -1,3 +1,18 @@
+# [0.10.0](https://github.com/labcabrera/rmu-api-tactical/compare/0.9.0...0.10.0) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** update mongoose to 9.13.2 ([c951823](https://github.com/labcabrera/rmu-api-tactical/commit/c951823c29f52066ff2739e5bbd31db04aaadc59))
+
+
+### Features
+
+* live stream of the changes of a tactical game ([2411968](https://github.com/labcabrera/rmu-api-tactical/commit/2411968c72ea45090e919a0c23c5eb2733e6b659))
+* melee range of the attacks in the actor round response ([8e46377](https://github.com/labcabrera/rmu-api-tactical/commit/8e46377691d85479a0243cf48367f23021a38953))
+* openapi 3.1 contract with descriptions, tags and location ([1a1fe75](https://github.com/labcabrera/rmu-api-tactical/commit/1a1fe75e72013e4d6c7d776ce31d2bdbaadd7425))
+* opentelemetry traces, metrics and logs pushed over otlp ([8470ba3](https://github.com/labcabrera/rmu-api-tactical/commit/8470ba3a8529d752bbaeb3e3a529a5262c08af4f))
+
 # [0.9.0](https://github.com/labcabrera/rmu-api-tactical/compare/0.8.0...0.9.0) (2026-11-11)
 
 
