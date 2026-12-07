@@ -1,7 +1,8 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { ArrayMaxSize, IsArray, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from 'class-validator';
 import { UpdateFumbleRollCommand } from '../../../application/cqrs/commands/update-fumble-roll.command.js';
 
+@ApiSchema({ description: 'The roll of a fumble.' })
 export class UpdateFumbleRollDto {
   @ApiProperty({ description: 'Attack name', example: 'mainHand' })
   @IsString()
@@ -23,7 +24,7 @@ export class UpdateFumbleRollDto {
   fumbleHits?: number;
 
   @ApiProperty({
-    description: 'The die of the closed d100 roll (spec 076): when sent, it must be the roll (err-roll-open-ended-invalid)',
+    description: 'The die of the closed d100 roll: when sent, it must be the roll (err-roll-open-ended-invalid)',
     required: false,
     type: [Number],
   })

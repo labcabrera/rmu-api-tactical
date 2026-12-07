@@ -3,6 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { GAME_GUARD, type GameGuardPort } from '../../../../games/application/ports/game-guard.port.js';
 import { GAME_REPOSITORY, type GameRepository } from '../../../../games/application/ports/game-repository.port.js';
 import type { AuthenticatedRequest } from '../../../../shared/interfaces/http/authenticated-request.js';
+import type { NoticeRequest } from '../../../../shared/interfaces/http/game-notice.interceptor.js';
 import { ACTOR_ROUND_REPOSITORY, type ActorRoundRepository } from '../../../application/ports/actor-round-repository.port.js';
 
 /**
@@ -30,6 +31,8 @@ export class ActorRoundAccessGuard implements CanActivate {
     const { id: userId, roles } = request.user;
     const actorRound = await this.actorRoundRepository.findById(request.params.id as string);
     if (!actorRound) return true;
+    // Workspace spec 111: the notice of this write needs the game even when the answer has no body.
+    (request as NoticeRequest).noticeTarget = { gameId: actorRound.gameId, actorId: actorRound.actorId };
     const game = await this.gameRepository.findById(actorRound.gameId);
     if (!game) return true;
     if (mode === 'read') this.gameGuard.checkRead(game, userId, roles);

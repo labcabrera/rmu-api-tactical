@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsArray, IsBoolean, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { LIGHT_TYPES, type LightType } from '../../../../actions/domain/value-objects/light-type.vo.js';
@@ -9,6 +9,7 @@ import type { ActorType } from '../../../domain/value-objects/actor-type.vo.js';
 import { CreateEnvironmentFactionDto, GameNpcRequestDto } from './environment-faction.dto.js';
 import { PSYCHOLOGY_RULES, type PsychologyRules } from '../../../domain/value-objects/game-side.vo.js';
 
+@ApiSchema({ description: 'An actor to add to a game.' })
 export class CreateGameActorDto {
   constructor(id: string, type: ActorType, faction: string | undefined) {
     this.id = id;
@@ -16,7 +17,7 @@ export class CreateGameActorDto {
     this.faction = faction;
   }
 
-  @ApiProperty({ description: 'Character id; an NPC id is one specimen of it (use `npcs` since spec 055)', example: 'actor-123' })
+  @ApiProperty({ description: 'Character id; an NPC id is one specimen of it (`npcs` is preferred)', example: 'actor-123' })
   @IsString()
   @IsNotEmpty()
   id: string;
@@ -36,6 +37,7 @@ export class CreateGameActorDto {
   }
 }
 
+@ApiSchema({ description: 'Environment of a new game: light, fog and temperature.' })
 export class CreateGameEnvironmentDto {
   @ApiProperty({ type: Number, description: 'Temperature fatigue modifier', required: false, example: -5 })
   @IsNumber()
@@ -47,23 +49,24 @@ export class CreateGameEnvironmentDto {
   @IsOptional()
   altitudeFatigueModifier: number | undefined;
 
-  @ApiProperty({ type: String, enum: LIGHT_TYPES, description: 'Ambient light (spec 076)', required: false, nullable: true })
+  @ApiProperty({ type: String, enum: LIGHT_TYPES, description: 'Ambient light', required: false, nullable: true })
   @IsOptional()
   @IsIn([...LIGHT_TYPES, null])
   light?: LightType | null;
 
-  @ApiPropertyOptional({ type: String, enum: FOG_LEVELS, nullable: true, description: 'Fog (spec 079, C5)' })
+  @ApiPropertyOptional({ type: String, enum: FOG_LEVELS, nullable: true, description: 'Fog' })
   @IsOptional()
   @IsIn([...FOG_LEVELS, null])
   fog?: FogLevel | null;
 
-  @ApiPropertyOptional({ type: GameExtremeTemperatureDto, nullable: true, description: 'Extreme temperature (spec 079, C3)' })
+  @ApiPropertyOptional({ type: GameExtremeTemperatureDto, nullable: true, description: 'Extreme temperature' })
   @IsOptional()
   @ValidateNested()
   @Type(() => GameExtremeTemperatureDto)
   extremeTemperature?: GameExtremeTemperatureDto | null;
 }
 
+@ApiSchema({ description: 'Data to create a game.' })
 export class CreateGameDto {
   constructor(
     strategicGameId: string,
@@ -125,19 +128,19 @@ export class CreateGameDto {
   @IsOptional()
   imageUrl: string | undefined;
 
-  @ApiPropertyOptional({ description: 'The NPCs of the strategic factions become actors too (spec 055)', default: true })
+  @ApiPropertyOptional({ description: 'The NPCs of the strategic factions become actors too', default: true })
   @IsOptional()
   @IsBoolean()
   includeFactionNpcs?: boolean;
 
-  @ApiPropertyOptional({ description: 'NPCs for the factions of the game, one actor per specimen (spec 055)', type: [GameNpcRequestDto] })
+  @ApiPropertyOptional({ description: 'NPCs for the factions of the game, one actor per specimen', type: [GameNpcRequestDto] })
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => GameNpcRequestDto)
   npcs?: GameNpcRequestDto[];
 
-  @ApiPropertyOptional({ description: 'The environment faction and its NPCs (spec 055)', type: CreateEnvironmentFactionDto })
+  @ApiPropertyOptional({ description: 'The environment faction and its NPCs', type: CreateEnvironmentFactionDto })
   @IsOptional()
   @ValidateNested()
   @Type(() => CreateEnvironmentFactionDto)
@@ -146,7 +149,7 @@ export class CreateGameDto {
   @ApiPropertyOptional({
     type: String,
     enum: PSYCHOLOGY_RULES,
-    description: 'Workspace spec 100: fear alerts by heads (book) or by levels (house, the default of new games)',
+    description: 'Fear alerts by heads (book) or by levels (house, the default of new games)',
   })
   @IsOptional()
   @IsIn(PSYCHOLOGY_RULES)

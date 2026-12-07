@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import {
   type ItemConsumed,
   TEMPORARY_MODIFIER_KINDS,
@@ -9,23 +9,24 @@ import {
 } from '../../../domain/value-objects/temporary-modifier.vo.js';
 
 /** A lasting morale or fear RR modifier (workspace spec 068, decision 19). */
+@ApiSchema({ description: 'A modifier an actor has for a time.' })
 export class TemporaryModifierDto {
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier' })
   id: string;
 
-  @ApiProperty({ type: String, enum: TEMPORARY_MODIFIER_KINDS })
+  @ApiProperty({ description: 'What it modifies', type: String, enum: TEMPORARY_MODIFIER_KINDS })
   kind: TemporaryModifierKind;
 
-  @ApiProperty({ example: 5 })
+  @ApiProperty({ description: 'Value of the modifier', example: 5 })
   value: number;
 
-  @ApiProperty({ type: String, enum: TEMPORARY_MODIFIER_SOURCES })
+  @ApiProperty({ description: 'What gave the modifier', type: String, enum: TEMPORARY_MODIFIER_SOURCES })
   source: TemporaryModifierSource;
 
   @ApiProperty({ type: Number, nullable: true, description: 'Days of campaign it lasts; null until the game master removes it' })
   days: number | null;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'When it was created' })
   createdAt: string;
 
   @ApiProperty({ type: String, nullable: true, description: 'Game that created it; null when it came from the character' })
@@ -37,11 +38,12 @@ export class TemporaryModifierDto {
 }
 
 /** Units of a strategic item spent in the game (workspace spec 068, decision 7). */
+@ApiSchema({ description: 'Units of an item spent in a game.' })
 export class ItemConsumedDto {
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier of the item' })
   itemId: string;
 
-  @ApiProperty({ example: 1 })
+  @ApiProperty({ description: 'Units spent', example: 1 })
   amount: number;
 
   static fromEntity(entity: ItemConsumed): ItemConsumedDto {

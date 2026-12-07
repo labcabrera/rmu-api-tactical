@@ -1,5 +1,5 @@
 import type { SituationalTraitOption } from '../../../domain/services/situational-trait-bonuses.js';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import type {
   FeatOfStrengthListing,
   ManeuverFogListing,
@@ -10,39 +10,42 @@ import type { ManeuverModifierDefinition } from '../../../domain/value-objects/m
 import { SkippedRuleDto } from './skipped-rule.dto.js';
 import { SENSE_SELECTIONS, SENSE_USAGES, SENSES } from '../../../../shared/domain/senses/sense-modifiers.js';
 
+@ApiSchema({ description: 'An option of a selector and its value.' })
 export class ManeuverOptionDto {
-  @ApiProperty({ example: 'h' })
+  @ApiProperty({ description: 'Name of the modifier', example: 'h' })
   key: string;
 
-  @ApiProperty({ example: -10 })
+  @ApiProperty({ description: 'Value of the modifier', example: -10 })
   value: number;
 }
 
+@ApiSchema({ description: 'The skill a maneuver is rolled with.' })
 export class ManeuverSkillDto {
-  @ApiProperty({ example: 'climbing' })
+  @ApiProperty({ description: 'Identifier of the skill', example: 'climbing' })
   skillId: string;
 
-  @ApiProperty({ type: String, required: false, nullable: true })
+  @ApiProperty({ description: 'Specialization of the skill', type: String, required: false, nullable: true })
   specialization: string | null;
 
   @ApiProperty({ description: 'Skill bonus of the sheet (-25 when unskilled)', example: 45 })
   bonus: number;
 
-  @ApiProperty({ example: 6 })
+  @ApiProperty({ description: 'Ranks in the skill', example: 6 })
   ranks: number;
 
   @ApiProperty({ description: 'The character does not have the skill' })
   unskilled: boolean;
 }
 
+@ApiSchema({ description: 'A modifier a maneuver always has.' })
 export class ManeuverBaseModifierDto {
-  @ApiProperty({ example: 'armor-maneuver' })
+  @ApiProperty({ description: 'Name of the modifier', example: 'armor-maneuver' })
   key: string;
 
-  @ApiProperty({ example: -30 })
+  @ApiProperty({ description: 'Value of the modifier', example: -30 })
   value: number;
 
-  @ApiProperty({ enum: ['actor-round', 'equipment', 'movement', 'action'] })
+  @ApiProperty({ description: 'Where the modifier comes from', enum: ['actor-round', 'equipment', 'movement', 'action'] })
   source: string;
 
   @ApiProperty({ required: false, description: 'Breakdown group', example: 'penalty' })
@@ -55,30 +58,34 @@ export class ManeuverBaseModifierDto {
   params?: ModifierParams;
 }
 
+@ApiSchema({ description: 'The difficulties a maneuver can have.' })
 export class ManeuverDifficultyDto {
-  @ApiProperty({ example: 'm' })
+  @ApiProperty({ description: 'Difficulty taken when none is chosen', example: 'm' })
   default: string;
 
-  @ApiProperty({ type: [ManeuverOptionDto] })
+  @ApiProperty({ description: 'Difficulties to choose from', type: [ManeuverOptionDto] })
   options: ManeuverOptionDto[];
 }
 
+@ApiSchema({ description: 'A kind of light and its modifier.' })
 export class ManeuverLightOptionDto extends ManeuverOptionDto {
-  @ApiProperty({ required: false, description: 'Light Sensitivity penalty of the actor in this light (spec 076)', example: -25 })
+  @ApiProperty({ required: false, description: 'Light Sensitivity penalty of the actor in this light', example: -25 })
   sensitivity?: number;
 }
 
+@ApiSchema({ description: 'How light affects a maneuver.' })
 export class ManeuverLightDto {
-  @ApiProperty({ enum: ['helpful', 'required', 'hiding'] })
+  @ApiProperty({ description: 'What the light is used for', enum: ['helpful', 'required', 'hiding'] })
   usage: string;
 
   @ApiProperty({
     type: [ManeuverLightOptionDto],
-    description: 'Light types with their value for this usage, with the Nightvision column when the actor has it (spec 076)',
+    description: 'Light types with their value for this usage, with the Nightvision column when the actor has it',
   })
   options: ManeuverLightOptionDto[];
 }
 
+@ApiSchema({ description: 'A modifier a sense gives to a maneuver.' })
 export class ManeuverSenseModifierDto {
   @ApiProperty({ description: 'Trait id', example: 'acute-hearing' })
   key: string;
@@ -86,10 +93,10 @@ export class ManeuverSenseModifierDto {
   @ApiProperty({ description: 'Value (the default one when the game master may change it)', example: 10 })
   value: number;
 
-  @ApiProperty({ example: '§4.6' })
+  @ApiProperty({ description: 'Rule the modifier comes from', example: '§4.6' })
   rule: string;
 
-  @ApiProperty({ type: Object })
+  @ApiProperty({ description: 'Values the rule works with', type: Object })
   params: Record<string, number | string>;
 
   @ApiProperty({ required: false, enum: SENSES, description: 'Sense it applies to; any when missing' })
@@ -108,17 +115,18 @@ export class ManeuverSenseModifierDto {
   max?: number;
 }
 
+@ApiSchema({ description: 'The senses a maneuver can use.' })
 export class ManeuverSensesDto {
-  @ApiProperty({ enum: SENSES, example: 'vision' })
+  @ApiProperty({ description: 'Sense used when none is chosen', enum: SENSES, example: 'vision' })
   default: string;
 
   @ApiProperty({ enum: SENSES, isArray: true, description: 'Senses the actor can use (extra with Extra Sense)' })
   options: string[];
 
-  @ApiProperty({ enum: SENSE_USAGES, example: 'required' })
+  @ApiProperty({ description: 'How the sense is used when none is chosen', enum: SENSE_USAGES, example: 'required' })
   defaultUsage: string;
 
-  @ApiProperty({ enum: SENSE_USAGES, isArray: true })
+  @ApiProperty({ description: 'Ways the sense can be used', enum: SENSE_USAGES, isArray: true })
   usages: string[];
 
   @ApiProperty({ enum: SENSE_SELECTIONS, isArray: true, description: 'Selections that change something for the actor' })
@@ -128,35 +136,36 @@ export class ManeuverSensesDto {
   modifiers: ManeuverSenseModifierDto[];
 }
 
+@ApiSchema({ description: 'A modifier a maneuver can take, and how to ask for it.' })
 export class ManeuverModifierDefinitionDto {
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier of the modifier' })
   id: string;
 
-  @ApiProperty({ example: 'animal-domestication' })
+  @ApiProperty({ description: 'Name of the modifier', example: 'animal-domestication' })
   key: string;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'What it applies to' })
   scope: { skillIds?: string[]; categoryIds?: string[] };
 
-  @ApiProperty({ enum: ['flag', 'choice', 'number'] })
+  @ApiProperty({ description: 'How it is asked for: a switch, a number or a choice', enum: ['flag', 'choice', 'number'] })
   type: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'Value of the modifier', required: false })
   value?: number;
 
-  @ApiProperty({ type: [ManeuverOptionDto], required: false })
+  @ApiProperty({ description: 'Choices, when it is one', type: [ManeuverOptionDto], required: false })
   options?: ManeuverOptionDto[];
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'Value per unit, when it is counted', required: false })
   perUnit?: number;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'Lowest value', required: false })
   min?: number;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'Highest value', required: false })
   max?: number;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'What it stands for', required: false })
   description?: string;
 
   static fromEntity(entity: ManeuverModifierDefinition): ManeuverModifierDefinitionDto {
@@ -175,14 +184,15 @@ export class ManeuverModifierDefinitionDto {
   }
 }
 
+@ApiSchema({ description: 'Everything that can modify a declared maneuver.' })
 export class ManeuverModifiersDto {
   @ApiProperty({ type: ManeuverSkillDto })
   skill: ManeuverSkillDto;
 
-  @ApiProperty({ enum: ['absolute', 'percent'] })
+  @ApiProperty({ description: 'Type of the maneuver', enum: ['absolute', 'percent'] })
   maneuverType: string;
 
-  @ApiProperty({ example: 'gymnastic' })
+  @ApiProperty({ description: 'Table the result is read from', example: 'gymnastic' })
   resultTable: string;
 
   @ApiProperty({ type: [ManeuverBaseModifierDto], description: 'Applied on their own, read only' })
@@ -197,24 +207,24 @@ export class ManeuverModifiersDto {
   @ApiProperty({
     type: String,
     nullable: true,
-    description: 'Ambient light of the tactical game (spec 076): the default of the light selector',
+    description: 'Ambient light of the tactical game: the default of the light selector',
     example: 'dark',
   })
   defaultLight: string | null;
 
-  @ApiProperty({ type: ManeuverSensesDto, required: false, description: 'Perception and Tracking only (spec 076)' })
+  @ApiProperty({ type: ManeuverSensesDto, required: false, description: 'Perception and Tracking only' })
   senses?: ManeuverSensesDto;
 
   @ApiProperty({
     type: Object,
     required: false,
     description:
-      'Spec 079, C5 (Table 15-7): the fog of the game for Perception and Tracking: level, visibilityFeet, vision (modifier ' +
+      'The fog of the game for Perception and Tracking: level, visibilityFeet, vision (modifier ' +
       'of a visual maneuver, not reduced by vision talents) and hearingBeyondRange (with the selection beyond-visual-range)',
   })
   fog?: ManeuverFogListing;
 
-  @ApiProperty({ type: [ManeuverModifierDefinitionDto] })
+  @ApiProperty({ description: 'Modifiers of the skill of the actor', type: [ManeuverModifierDefinitionDto] })
   skillModifiers: ManeuverModifierDefinitionDto[];
 
   @ApiProperty({ description: 'The maneuver can be in conflict: the passive total may be given' })
@@ -229,7 +239,7 @@ export class ManeuverModifiersDto {
   @ApiProperty({
     type: [ManeuverBaseModifierDto],
     required: false,
-    description: 'Spec 079: the lines of the similar skill and the complementary skills asked for',
+    description: 'The lines of the similar skill and the complementary skills asked for',
   })
   aids?: ManeuverBaseModifierDto[];
 
@@ -237,7 +247,7 @@ export class ManeuverModifiersDto {
     type: Object,
     required: false,
     description:
-      'Spec 079, feat-of-strength: bodyWeight and strengthBonus of the sheet (null when it has none), the Adrenal Strength ' +
+      'feat-of-strength: bodyWeight and strengthBonus of the sheet (null when it has none), the Adrenal Strength ' +
       'weightMultiplier, and the result (difficulty of Table 5-2) or the invalid reason of the load asked for',
   })
   featOfStrength?: FeatOfStrengthListing;
@@ -246,7 +256,7 @@ export class ManeuverModifiersDto {
     type: [Object],
     required: false,
     description:
-      'Spec 079, D3: situational talents of the actor for this skill (traitId, value, tier, condition, mode ticked or ' +
+      'Situational talents of the actor for this skill (traitId, value, tier, condition, mode ticked or ' +
       'automatic, rule, specialization, replaces)',
   })
   situationalTraits?: SituationalTraitOption[];

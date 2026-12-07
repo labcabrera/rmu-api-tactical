@@ -1,6 +1,6 @@
 import { Body, Controller, Logger, Param, Patch, UseGuards } from '@nestjs/common';
 import { CommandBus } from '@nestjs/cqrs';
-import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../shared/infrastructure/security/jwt-auth.guard.js';
 import { ApiErrors } from '../../../shared/interfaces/http/api-errors.decorator.js';
 import { CurrentUser } from '../../../shared/interfaces/http/current-user.decorator.js';
@@ -14,7 +14,6 @@ import { ActionAccess, ActionAccessGuard } from './security/action-access.guard.
 /** Workspace spec 068: the resolution of `medical` and `use_item` actions. */
 @UseGuards(JwtAuthGuard, ActionAccessGuard)
 @Controller('v1/actions')
-@ApiTags('Actions')
 export class MedicalController {
   private readonly logger = new Logger(MedicalController.name);
 
@@ -23,11 +22,14 @@ export class MedicalController {
   @ActionAccess('act')
   @Patch(':id/medical/resolve')
   @ApiBody({ type: ResolveMedicalDto })
+  @ApiTags('Medical care and items')
   @ApiOperation({
     operationId: 'resolveMedical',
-    summary: 'Resolve the next round of 4 AP of a medical action: the first rolls Medicine, the last applies the treatment',
+    summary: 'Resolve a round of medical care',
+    description: 'Resolves the next round of a medical action. The first round rolls medicine, and the last one applies the treatment.',
   })
-  @ApiOkResponse({ type: ActionDto, description: 'Success' })
+  @ApiParam({ name: 'id', description: 'Identifier of the action' })
+  @ApiOkResponse({ type: ActionDto, description: 'The action after the step' })
   @ApiErrors({ 400: 'Not a medical action, AP below a round, or the round is already resolved', 404: 'Action not found' })
   async resolveMedical(@Param('id') id: string, @Body() dto: ResolveMedicalDto, @CurrentUser() user: AuthenticatedUser) {
     this.logger.debug(`Resolving medical action ${id}: ${JSON.stringify(dto)} for user ${user.id}`);
@@ -47,8 +49,14 @@ export class MedicalController {
   @ActionAccess('act')
   @Patch(':id/use-item/resolve')
   @ApiBody({ type: ResolveUseItemDto })
-  @ApiOperation({ operationId: 'resolveUseItem', summary: 'Resolve a use_item action: the healing item heals its target' })
-  @ApiOkResponse({ type: ActionDto, description: 'Success' })
+  @ApiTags('Medical care and items')
+  @ApiOperation({
+    operationId: 'resolveUseItem',
+    summary: 'Resolve the use of an item',
+    description: 'Resolves the use of an item: a healing item heals its target.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the action' })
+  @ApiOkResponse({ type: ActionDto, description: 'The action after the step' })
   @ApiErrors({ 400: 'Not a use_item action, or AP below its cost', 404: 'Action or item not found' })
   async resolveUseItem(@Param('id') id: string, @Body() dto: ResolveUseItemDto, @CurrentUser() user: AuthenticatedUser) {
     const command = new ResolveUseItemCommand(id, dto.roll, user.id, user.roles);

@@ -1,7 +1,8 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { IsNumber } from 'class-validator';
 import { AddFatigueCommand } from '../../../application/cqrs/commands/add-fatigue.command.js';
 
+@ApiSchema({ description: 'Fatigue to add to or take from an actor.' })
 export class AddFatigueAccumulatorDto {
   @ApiProperty({ description: 'Fatigue accumulator to add or subtract' })
   @IsNumber()

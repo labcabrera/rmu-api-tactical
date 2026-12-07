@@ -1,0 +1,27 @@
+@startuml c4-context
+!include <C4/C4_Context>
+
+title rmu-api-tactical - System context
+
+Person(player, "Player or game master", "Uses the RMU Engine web application.")
+System(tactical, "rmu-api-tactical", "Combats of RMU Engine: tactical games, their rounds and the actions of their actors.")
+System_Ext(frontends, "RMU Engine frontends", "Shell and micro frontends (tactical, tactical board).")
+System_Ext(board_api, "rmu-api-tactical-board", "Board of a tactical game.")
+System_Ext(strategic_api, "rmu-api-strategic", "Campaigns, factions, characters and their items.")
+System_Ext(catalog_apis, "RMU catalog APIs", "core, attack-tables and npcs, which hold the catalogs and tables combat is resolved with.")
+System_Ext(keycloak, "Keycloak", "Identity provider of the rmu realm.")
+System_Ext(kafka, "Kafka", "Event broker.")
+System_Ext(mongodb, "MongoDB", "Document database.")
+
+Rel(player, frontends, "Plays with")
+Rel(frontends, tactical, "Read and change games, actor rounds and actions, and listen to its notices", "REST/HTTPS, SSE")
+Rel(board_api, tactical, "Reads a game and what the caller may do in it", "REST/HTTP")
+Rel(tactical, strategic_api, "Reads characters, factions and items, and sends the outcome of a game", "REST/HTTP")
+Rel(tactical, catalog_apis, "Reads skills, maneuvers, tables and NPCs", "REST/HTTP")
+Rel(tactical, keycloak, "Reads the signing keys and gets its service token", "HTTP")
+Rel(tactical, kafka, "Publishes game, actor round and action events", "Kafka")
+Rel(kafka, tactical, "Delivers the game and faction events of rmu-api-strategic", "Kafka")
+Rel(tactical, mongodb, "Stores games, actor rounds and actions", "MongoDB wire protocol")
+
+SHOW_LEGEND()
+@enduml

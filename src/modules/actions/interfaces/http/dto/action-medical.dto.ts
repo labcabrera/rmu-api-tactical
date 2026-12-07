@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import type {
   ActionMedical,
   ActionUseItem,
@@ -8,8 +8,10 @@ import type {
 } from '../../../domain/value-objects/action-medical.vo.js';
 
 /** Workspace spec 068: a warning of the declaration or resolution of an action. */
+@ApiSchema({ description: 'Something to tell the user about an action.' })
 export class ActionWarningDto {
   @ApiProperty({
+    description: 'Code of the warning',
     type: String,
     enum: [
       'treatment-interrupted',
@@ -35,17 +37,18 @@ export class ActionWarningDto {
 }
 
 /** Workspace spec 068, §2: a `medical` action, with each round resolved and its breakdown (spec 052). */
+@ApiSchema({ description: 'Detail of a medical action.' })
 export class ActionMedicalDto {
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier of the actor treated' })
   patientActorId: string;
 
-  @ApiProperty({ type: String, nullable: true })
+  @ApiProperty({ description: 'Identifier of the injury', type: String, nullable: true })
   injuryId: string | null;
 
-  @ApiProperty({ type: String, nullable: true })
+  @ApiProperty({ description: 'Identifier of the effect', type: String, nullable: true })
   effectId: string | null;
 
-  @ApiProperty({ type: String })
+  @ApiProperty({ description: 'Medical procedure', type: String })
   procedure: string;
 
   @ApiProperty({ description: 'Rounds of 4 AP it takes' })
@@ -54,31 +57,31 @@ export class ActionMedicalDto {
   @ApiProperty({ required: false, description: 'The rounds come from the game master' })
   roundsOverride?: boolean;
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ description: 'The roll', type: Number, nullable: true })
   roll: number | null;
 
-  @ApiProperty({ type: String, nullable: true, required: false })
+  @ApiProperty({ description: 'Difficulty of the roll', type: String, nullable: true, required: false })
   difficulty?: string | null;
 
   @ApiProperty({ type: Object, nullable: true, required: false, description: '`{roll, itemId, total, success, bonus}`' })
   herbalism?: object | null;
 
-  @ApiProperty({ type: String, nullable: true, required: false })
+  @ApiProperty({ description: 'Whether a cast supports the limb', type: String, nullable: true, required: false })
   castSupport?: string | null;
 
-  @ApiProperty({ type: Number, nullable: true, required: false })
+  @ApiProperty({ description: 'Modifier of the salve used', type: Number, nullable: true, required: false })
   salveModifier?: number | null;
 
   @ApiProperty({ description: 'First action of the procedure (its continuations keep it)' })
   originActionId: string;
 
-  @ApiProperty({ type: Number, nullable: true })
+  @ApiProperty({ description: 'Round the care started', type: Number, nullable: true })
   startedRound: number | null;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Rounds of care already resolved' })
   resolvedSteps: number;
 
-  @ApiProperty({ type: String, enum: ['pending', 'in-progress', 'completed', 'aborted'] })
+  @ApiProperty({ description: 'State of the care', type: String, enum: ['pending', 'in-progress', 'completed', 'aborted'] })
   state: string;
 
   @ApiProperty({ type: [Object], description: 'Rounds resolved: `{round, step, roll, total, result, breakdown, ...}`' })
@@ -94,14 +97,15 @@ export class ActionMedicalDto {
 }
 
 /** Workspace spec 068, §2: a `use_item` action. */
+@ApiSchema({ description: 'Detail of an action that uses an item.' })
 export class ActionUseItemDto {
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier of the item' })
   itemId: string;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier of the actor the item is used on' })
   targetActorId: string;
 
-  @ApiProperty({ type: Number, nullable: true, required: false })
+  @ApiProperty({ description: 'The roll', type: Number, nullable: true, required: false })
   roll?: number | null;
 
   @ApiProperty({ type: Object, nullable: true, required: false, description: '`{itemName, roll, healed, stunRoundsRemoved}`' })

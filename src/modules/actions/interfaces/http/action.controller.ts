@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Logger, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
-import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiNoContentResponse, ApiBody, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../shared/infrastructure/security/jwt-auth.guard.js';
 import { Page } from '../../../shared/application/pagination/page.js';
 import { CatalogPagedQueryDto } from '../../../shared/interfaces/http/dto/paged-rsql-query.js';
@@ -21,10 +21,10 @@ import { ApiErrors } from '../../../shared/interfaces/http/api-errors.decorator.
 import { CurrentUser } from '../../../shared/interfaces/http/current-user.decorator.js';
 import type { AuthenticatedUser } from '../../../shared/interfaces/http/authenticated-request.js';
 import { ActionAccess, ActionAccessGuard } from './security/action-access.guard.js';
+import { ApiCreated } from '../../../shared/interfaces/http/created-location.js';
 
 @UseGuards(JwtAuthGuard, ActionAccessGuard)
 @Controller('v1/actions')
-@ApiTags('Actions')
 export class ActionController {
   private readonly logger = new Logger(ActionController.name);
 
@@ -35,9 +35,15 @@ export class ActionController {
 
   @ActionAccess('read')
   @Get(':id')
-  @ApiOkResponse({ type: ActionDto, description: 'Success' })
-  @ApiOperation({ operationId: 'findActionById', summary: 'Find action by id' })
-  @ApiErrors({ 404: 'Realm not found' })
+  @ApiOkResponse({ type: ActionDto, description: 'The action' })
+  @ApiTags('Actions')
+  @ApiOperation({
+    operationId: 'findActionById',
+    summary: 'Get an action',
+    description: 'Returns an action with its type, state, the action points spent in each phase and the detail of its resolution.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the action' })
+  @ApiErrors({ 404: 'Action not found' })
   async findById(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     const query = new GetActionQuery(id, user.id, user.roles);
     const entity = await this.queryBus.execute<GetActionQuery, Action>(query);
@@ -46,9 +52,14 @@ export class ActionController {
   }
 
   @Get('')
-  @ApiOkResponse({ type: ActionPageDto, description: 'Success' })
+  @ApiOkResponse({ type: ActionPageDto, description: 'A page of actions' })
   @ApiErrors()
-  @ApiOperation({ operationId: 'findActions', summary: 'Find actions by RSQL' })
+  @ApiTags('Actions')
+  @ApiOperation({
+    operationId: 'findActions',
+    summary: 'Search actions',
+    description: 'Returns a page of actions filtered by an RSQL expression, usually the ones of a game and round (`gameId==…;round==…`).',
+  })
   // rmu-mfe-tactical loads every action of a round in one page (size=1000).
   async find(@Query() dto: CatalogPagedQueryDto, @CurrentUser() user: AuthenticatedUser) {
     this.logger.debug(`Finding actions with query: ${JSON.stringify(dto)}`);
@@ -61,8 +72,14 @@ export class ActionController {
   @ActionAccess('declare')
   @Post('')
   @ApiBody({ type: CreateActionDto })
-  @ApiOperation({ operationId: 'createAction', summary: 'Create a new action' })
-  @ApiOkResponse({ type: ActionDto, description: 'Success' })
+  @ApiTags('Actions')
+  @ApiOperation({
+    operationId: 'createAction',
+    summary: 'Declare an action',
+    description:
+      'Declares an action of an actor in the phase in progress: an attack, a movement, a maneuver, a spell, medical care, the use of an item or another one. It spends the first action point and stays open until it is resolved.',
+  })
+  @ApiCreated(ActionDto, 'The action declared')
   @ApiErrors({ 400: 'Bad request, invalid data' })
   async create(@Body() dto: CreateActionDto, @CurrentUser() user: AuthenticatedUser) {
     this.logger.debug(`Creating action: ${JSON.stringify(dto)} for user ${user.id}`);
@@ -73,8 +90,10 @@ export class ActionController {
 
   @ActionAccess('act')
   @Patch(':id')
-  @ApiOperation({ operationId: 'updateAction', summary: 'Update action' })
-  @ApiOkResponse({ type: ActionDto, description: 'Success' })
+  @ApiTags('Actions')
+  @ApiOperation({ operationId: 'updateAction', summary: 'Update an action', description: 'Changes the description of an action.' })
+  @ApiParam({ name: 'id', description: 'Identifier of the action' })
+  @ApiOkResponse({ type: ActionDto, description: 'The action' })
   @ApiErrors()
   async updateSettings(@Param('id') id: string, @Body() dto: UpdateActionDto, @CurrentUser() user: AuthenticatedUser) {
     const command = UpdateActionDto.toCommand(id, dto, user.id, user.roles);
@@ -85,7 +104,14 @@ export class ActionController {
   @ActionAccess('act')
   @Delete(':id')
   @HttpCode(204)
-  @ApiOperation({ operationId: 'deleteAction', summary: 'Delete action by id' })
+  @ApiNoContentResponse({ description: 'The action was deleted' })
+  @ApiTags('Actions')
+  @ApiOperation({
+    operationId: 'deleteAction',
+    summary: 'Delete an action',
+    description: 'Deletes an action and gives back the action points it spent.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the action' })
   @ApiErrors({ 404: 'Action not found' })
   async delete(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     const command = new DeleteActionCommand(id, user.id, user.roles);
@@ -95,8 +121,14 @@ export class ActionController {
   @ActionAccess('act')
   @Patch(':id/complete')
   @ApiBody({ type: CompleteActionDto })
-  @ApiOperation({ operationId: 'completeAction', summary: 'Complete an action without rolls (stand up, dodge, draw and load, other)' })
-  @ApiOkResponse({ type: ActionDto, description: 'Success' })
+  @ApiTags('Actions')
+  @ApiOperation({
+    operationId: 'completeAction',
+    summary: 'Complete an action without rolls',
+    description: 'Completes an action that needs no roll, such as standing up, dodging or drawing a weapon.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the action' })
+  @ApiOkResponse({ type: ActionDto, description: 'The action after the step' })
   @ApiErrors({ 400: 'Bad request, invalid data' })
   async complete(@Param('id') id: string, @Body() dto: CompleteActionDto, @CurrentUser() user: AuthenticatedUser) {
     const command = CompleteActionDto.toCommand(id, dto, user.id, user.roles);
@@ -106,8 +138,14 @@ export class ActionController {
 
   @ActionAccess('act')
   @Patch(':id/spend-ap')
-  @ApiOperation({ operationId: 'spendActionPoint', summary: 'Spend one more AP of the current phase on an open action' })
-  @ApiOkResponse({ type: ActionDto, description: 'Success' })
+  @ApiTags('Actions')
+  @ApiOperation({
+    operationId: 'spendActionPoint',
+    summary: 'Spend an action point',
+    description: 'Spends one more action point of the phase in progress on an open action.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the action' })
+  @ApiOkResponse({ type: ActionDto, description: 'The action after the step' })
   @ApiErrors({ 400: 'No AP left in the phase, or the action is not open' })
   async spendActionPoint(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     const command = new ManageActionPointsCommand(id, 'spend-ap', user.id, user.roles);
@@ -117,8 +155,14 @@ export class ActionController {
 
   @ActionAccess('act')
   @Patch(':id/hold')
-  @ApiOperation({ operationId: 'holdAction', summary: 'Hold an action that has its maximum AP, to trigger it later' })
-  @ApiOkResponse({ type: ActionDto, description: 'Success' })
+  @ApiTags('Actions')
+  @ApiOperation({
+    operationId: 'holdAction',
+    summary: 'Hold an action',
+    description: 'Holds an action that already has its maximum action points, to trigger it later in the round.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the action' })
+  @ApiOkResponse({ type: ActionDto, description: 'The action after the step' })
   @ApiErrors({ 400: 'The action is not open or has fewer AP than its maximum' })
   async hold(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     const command = new ManageActionPointsCommand(id, 'hold', user.id, user.roles);
@@ -129,8 +173,15 @@ export class ActionController {
   @ActionAccess('act')
   @Patch(':id/force')
   @ApiBody({ type: ForceResolutionDto })
-  @ApiOperation({ operationId: 'forceAction', summary: 'Resolve an open action out of turn (withdrawal, pass-through, effect, gm)' })
-  @ApiOkResponse({ type: ActionDto, description: 'Success' })
+  @ApiTags('Actions')
+  @ApiOperation({
+    operationId: 'forceAction',
+    summary: 'Resolve an action out of turn',
+    description:
+      'Lets an open action be resolved before its turn, for the reason given: a withdrawal, an opponent passing through, an effect or a decision of the game master.',
+  })
+  @ApiParam({ name: 'id', description: 'Identifier of the action' })
+  @ApiOkResponse({ type: ActionDto, description: 'The action after the step' })
   @ApiErrors({ 400: 'Bad request, invalid data' })
   async force(@Param('id') id: string, @Body() dto: ForceResolutionDto, @CurrentUser() user: AuthenticatedUser) {
     const command = ForceResolutionDto.toCommand(id, dto, user.id, user.roles);

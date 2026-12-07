@@ -1,7 +1,8 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import type { ApModifierKind, ApModifierSource } from '../../../domain/value-objects/ap-modifier.vo.js';
 import { ApModifier } from '../../../domain/value-objects/ap-modifier.vo.js';
 
+@ApiSchema({ description: 'Something that changes the action points of an actor.' })
 export class ActorRoundApModifierDto {
   @ApiProperty({ type: String, description: 'What the modifier comes from', example: 'haste' })
   source: ApModifierSource;

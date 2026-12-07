@@ -1,6 +1,7 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { IsNumber, IsOptional, Max, Min } from 'class-validator';
 
+@ApiSchema({ description: 'Position of a page in its collection.' })
 export class PaginationDto {
   @ApiProperty({ description: 'Current page number', example: 0 })
   @IsOptional()

@@ -1,6 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiExcludeController, ApiOperation } from '@nestjs/swagger';
 import { HealthCheck, HealthCheckService, MemoryHealthIndicator, MongooseHealthIndicator } from '@nestjs/terminus';
 
 /**
@@ -9,7 +9,8 @@ import { HealthCheck, HealthCheckService, MemoryHealthIndicator, MongooseHealthI
  */
 @SkipThrottle()
 @Controller('v1/health')
-@ApiTags('Health')
+// An operational endpoint for the platform: not part of the contract.
+@ApiExcludeController()
 export class HealthController {
   constructor(
     private health: HealthCheckService,

@@ -1,8 +1,9 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, IsString, MaxLength, Min } from 'class-validator';
 import { UpdateActionCommand } from '../../../application/cqrs/commands/update-action.command.js';
 
+@ApiSchema({ description: 'Changes to an action.' })
 export class UpdateActionDto {
   @ApiProperty({ type: String, description: 'Action description', example: 'Attack the enemy', required: false })
   @IsOptional()

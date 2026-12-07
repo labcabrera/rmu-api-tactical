@@ -41,7 +41,7 @@ export class ActionManeuverModifiersDto {
   @ApiProperty({ description: 'Conflicting maneuver: total of the passive side', required: false })
   passiveTotal?: number;
 
-  @ApiProperty({ description: 'Actor the maneuver is against (workspace spec 022)', required: false })
+  @ApiProperty({ description: 'Actor the maneuver is against', required: false })
   targetActorId?: string;
 
   @ApiProperty({ description: 'Skill of the passive side read from the target actor', required: false })
@@ -49,49 +49,49 @@ export class ActionManeuverModifiersDto {
 
   @ApiProperty({
     type: String,
-    description: 'What the maneuver is for: the frenzy (spec 040) or a combat talent (spec 076)',
+    description: 'What the maneuver is for: the frenzy or a combat talent',
     enum: MANEUVER_PURPOSES,
     required: false,
   })
   purpose?: ManeuverPurpose;
 
-  @ApiProperty({ description: 'Combat talent maneuver (spec 076): the foe of Sense Weakness, Study Offense or Precision', required: false })
+  @ApiProperty({ description: 'Combat talent maneuver: the foe of Sense Weakness, Study Offense or Precision', required: false })
   foeActorId?: string;
 
-  @ApiProperty({ description: 'Battle Cry (spec 076): level of the highest level foe', required: false })
+  @ApiProperty({ description: 'Battle Cry: level of the highest level foe', required: false })
   foeLevel?: number;
 
-  @ApiProperty({ type: String, description: 'Precision (spec 076): position of the attacker', enum: PRECISION_POSITIONS, required: false })
+  @ApiProperty({ type: String, description: 'Precision: position of the attacker', enum: PRECISION_POSITIONS, required: false })
   position?: PrecisionPosition;
 
-  @ApiProperty({ description: 'Precision (spec 076): OB given up to make the maneuver easier', required: false })
+  @ApiProperty({ description: 'Precision: OB given up to make the maneuver easier', required: false })
   obPenalty?: number;
 
   @ApiProperty({
-    description: 'Spec 079: the skill a similar skill stands for (targetSkillId, targetSpecialization, similarity, relation)',
+    description: 'The skill a similar skill stands for (targetSkillId, targetSpecialization, similarity, relation)',
     required: false,
     type: Object,
   })
   similarity?: SimilarityChoice;
 
   @ApiProperty({
-    description: 'Spec 079: the helpers of complementary skills (actorId, skillId, specialization)',
+    description: 'The helpers of complementary skills (actorId, skillId, specialization)',
     required: false,
     type: [Object],
   })
   complementary?: ComplementaryChoice[];
 
   @ApiProperty({
-    description: 'Spec 079: the load of a feat of strength (loadWeight, mechanicalFactor, bodyWeight, strengthBonus)',
+    description: 'The load of a feat of strength (loadWeight, mechanicalFactor, bodyWeight, strengthBonus)',
     required: false,
     type: Object,
   })
   featOfStrength?: FeatOfStrengthChoices;
 
-  @ApiProperty({ description: 'Spec 079, D3: the situational talents ticked', required: false, type: [String] })
+  @ApiProperty({ description: 'The situational talents ticked', required: false, type: [String] })
   situationalTraits?: string[];
 
-  @ApiProperty({ description: 'Spec 079, D3: the actor perceived or tracked by smell', required: false })
+  @ApiProperty({ description: 'The actor perceived or tracked by smell', required: false })
   senseTargetActorId?: string;
 
   static fromEntity(entity: ActionManeuverModifiers): ActionManeuverModifiersDto {

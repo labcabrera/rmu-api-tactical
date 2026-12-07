@@ -1,7 +1,8 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import type { ModifierGroup, ModifierParams } from '../../../domain/value-objects/key-value-modifier.vo.js';
 import type { SkippedRule } from '../../../domain/value-objects/skipped-rule.vo.js';
 
+@ApiSchema({ description: 'A rule that was not applied, and why.' })
 export class SkippedRuleDto {
   @ApiProperty({ description: 'Combat plugin of the rule', example: 'shield' })
   source: string;

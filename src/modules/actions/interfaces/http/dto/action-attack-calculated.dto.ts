@@ -19,7 +19,7 @@ export class ActionAttackCalculatedDto {
     type: String,
     description:
       'The location hit: the called one or, against a target with armour by location, the one of the critical roll sent ' +
-      'with the attack roll (spec 077). Otherwise none until a critical hits one',
+      'with the attack roll. Otherwise none until a critical hits one',
     required: false,
     enum: ['head', 'chest', 'abdomen', 'arms', 'legs'],
   })
@@ -45,7 +45,7 @@ export class ActionAttackCalculatedDto {
   @ApiProperty({
     type: Number,
     description:
-      'Spec 077: the unmodified critical roll sent with the attack roll that decided the location; the criticals of the ' +
+      'The unmodified critical roll sent with the attack roll that decided the location; the criticals of the ' +
       'attack are rolled with it (another roll is err-critical-roll-location-fixed)',
     required: false,
     example: 81,
@@ -54,7 +54,7 @@ export class ActionAttackCalculatedDto {
 
   @ApiProperty({
     description:
-      'Spec 080: the pace the attack was prepared with, the faster of modifiers.pace and the free movement of the ' +
+      'The pace the attack was prepared with, the faster of modifiers.pace and the free movement of the ' +
       'attacker at the same time (source free-movement, with its movementId). Missing without a pace',
     type: EffectivePaceDto,
     required: false,

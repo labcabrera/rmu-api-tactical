@@ -1,7 +1,8 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { IsInt, IsOptional } from 'class-validator';
 
 /** Rolls of a round of a `medical` action the declaration did not send (workspace spec 068). */
+@ApiSchema({ description: 'Data to resolve a round of medical care.' })
 export class ResolveMedicalDto {
   @ApiProperty({ type: Number, nullable: true, required: false, description: 'Medicine roll; the server rolls when no roll is known' })
   @IsOptional()
@@ -30,6 +31,7 @@ export class ResolveMedicalDto {
 }
 
 /** Workspace spec 068: the hits of the dose of a `use_item` action. */
+@ApiSchema({ description: 'Data to resolve the use of an item.' })
 export class ResolveUseItemDto {
   @ApiProperty({ type: Number, nullable: true, required: false, description: 'Hits healed; rolled in the range of the item when missing' })
   @IsOptional()

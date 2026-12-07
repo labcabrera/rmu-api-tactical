@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -33,28 +33,29 @@ import {
 import { KeyValueModifierDto } from './key-value-modifier.dto.js';
 import { SkippedRuleDto } from './skipped-rule.dto.js';
 
+@ApiSchema({ description: 'How a spell is cast: what the caster has free and what it adds.' })
 export class SpellOptionsDto implements Partial<ActionSpellOptions> {
   @ApiProperty({ description: 'Cast subtly (Table 4-2 subtlety for the spell type)', required: false })
   @IsOptional()
   @IsBoolean()
   subtle?: boolean;
 
-  @ApiProperty({ type: String, enum: SPELL_HANDS, required: false, example: 'two' })
+  @ApiProperty({ description: 'Hands the caster has free', type: String, enum: SPELL_HANDS, required: false, example: 'two' })
   @IsOptional()
   @IsIn(SPELL_HANDS)
   hands?: SpellHands;
 
-  @ApiProperty({ type: String, enum: SPELL_VOICES, required: false, example: 'normal' })
+  @ApiProperty({ description: 'How the caster can speak', type: String, enum: SPELL_VOICES, required: false, example: 'normal' })
   @IsOptional()
   @IsIn(SPELL_VOICES)
   voice?: SpellVoice;
 
-  @ApiProperty({ type: String, enum: SPELL_HELMETS, required: false, example: 'none' })
+  @ApiProperty({ description: 'Helmet the caster wears', type: String, enum: SPELL_HELMETS, required: false, example: 'none' })
   @IsOptional()
   @IsIn(SPELL_HELMETS)
   helmet?: SpellHelmet;
 
-  @ApiProperty({ type: String, enum: SPELL_ARMORS, required: false, example: 'none' })
+  @ApiProperty({ description: 'Armor the caster wears', type: String, enum: SPELL_ARMORS, required: false, example: 'none' })
   @IsOptional()
   @IsIn(SPELL_ARMORS)
   armor?: SpellArmor;
@@ -78,12 +79,13 @@ export class SpellOptionsDto implements Partial<ActionSpellOptions> {
   @IsNumber()
   customBonus?: number;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'Why the custom bonus applies', required: false })
   @IsOptional()
   @IsString()
   customBonusNote?: string;
 }
 
+@ApiSchema({ description: 'The casting roll of a spell.' })
 export class RollSpellDto {
   @ApiProperty({ type: SpellOptionsDto, required: false })
   @IsOptional()
@@ -96,7 +98,7 @@ export class RollSpellDto {
   @IsNumber()
   roll: number;
 
-  @ApiProperty({ description: 'First die, unmodified (spec 076: a natural 01 or 66 of Terrible Luck or Spasm)', required: false })
+  @ApiProperty({ description: 'First die, unmodified (a natural 01 or 66 of Terrible Luck or Spasm)', required: false })
   @IsOptional()
   @IsInt()
   @Min(1)
@@ -104,7 +106,7 @@ export class RollSpellDto {
   unmodified?: number;
 
   @ApiProperty({
-    description: 'Every die of the open-ended roll (spec 076): checked with the roll profile of the caster (err-roll-open-ended-invalid)',
+    description: 'Every die of the open-ended roll: checked with the roll profile of the caster (err-roll-open-ended-invalid)',
     required: false,
     type: [Number],
   })
@@ -115,7 +117,7 @@ export class RollSpellDto {
   dice?: number[];
 
   @ApiProperty({
-    description: 'Spasm (spec 076): rounds of the spasm of a natural 66 (d10); rolled by the API when left out',
+    description: 'Spasm: rounds of the spasm of a natural 66 (d10); rolled by the API when left out',
     required: false,
   })
   @IsOptional()
@@ -125,6 +127,7 @@ export class RollSpellDto {
   spasmRounds?: number;
 }
 
+@ApiSchema({ description: 'The choices to preview a cast with.' })
 export class PreviewSpellDto {
   @ApiProperty({ type: SpellOptionsDto, required: false })
   @IsOptional()
@@ -134,6 +137,7 @@ export class PreviewSpellDto {
   options?: SpellOptionsDto;
 }
 
+@ApiSchema({ description: 'The failure roll of a cast.' })
 export class RollSpellFailureDto {
   @ApiProperty({ description: 'Open-ended roll', example: 42 })
   @IsNumber()
@@ -145,40 +149,42 @@ export class RollSpellFailureDto {
   realm?: SpellRealm;
 }
 
+@ApiSchema({ description: 'The state of a target that modifies its resistance to a spell.' })
 export class SpellTargetConditionsDto implements SpellTargetConditions {
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'Whether the target accepts the spell', required: false })
   @IsOptional()
   @IsBoolean()
   willing?: boolean;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'Whether the target is surprised or stunned', required: false })
   @IsOptional()
   @IsBoolean()
   surprisedOrStunned?: boolean;
 
-  @ApiProperty({ type: String, enum: ['none', 'partial', 'full'], required: false })
+  @ApiProperty({ description: 'Cover of the target', type: String, enum: ['none', 'partial', 'full'], required: false })
   @IsOptional()
   @IsIn(['none', 'partial', 'full'])
   cover?: 'none' | 'partial' | 'full';
 
-  @ApiProperty({ type: String, enum: ['none', 'organic', 'metal'], required: false })
+  @ApiProperty({ description: 'Armor the target wears', type: String, enum: ['none', 'organic', 'metal'], required: false })
   @IsOptional()
   @IsIn(['none', 'organic', 'metal'])
   armor?: 'none' | 'organic' | 'metal';
 
-  @ApiProperty({ type: String, enum: ['none', 'organic', 'metal'], required: false })
+  @ApiProperty({ description: 'Helmet the target wears', type: String, enum: ['none', 'organic', 'metal'], required: false })
   @IsOptional()
   @IsIn(['none', 'organic', 'metal'])
   helmet?: 'none' | 'organic' | 'metal';
 
-  @ApiProperty({ type: String, enum: ['touch', 'close', 'normal', 'far'], required: false })
+  @ApiProperty({ description: 'Distance to the target', type: String, enum: ['touch', 'close', 'normal', 'far'], required: false })
   @IsOptional()
   @IsIn(['touch', 'close', 'normal', 'far'])
   range?: 'touch' | 'close' | 'normal' | 'far';
 }
 
+@ApiSchema({ description: 'The resistance roll of a target of a spell.' })
 export class SpellTargetRollDto {
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier of the actor' })
   @IsString()
   actorId: string;
 
@@ -200,19 +206,21 @@ export class SpellTargetRollDto {
   bonus?: number;
 }
 
+@ApiSchema({ description: 'The resistance rolls of the targets of a spell.' })
 export class ResolveSpellResistanceDto {
-  @ApiProperty({ type: [SpellTargetRollDto] })
+  @ApiProperty({ description: 'Resistance rolls of the targets', type: [SpellTargetRollDto] })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => SpellTargetRollDto)
   targets: SpellTargetRollDto[];
 }
 
+@ApiSchema({ description: 'Data to apply a cast.' })
 export class ApplySpellDto {
   @ApiProperty({
     description:
       'Power points to spend; the spell or the failure result gives them by default (halved or none with Power Recycling ' +
-      'on a failure or no-effect, spec 077)',
+      'on a failure or no-effect)',
     required: false,
   })
   @IsOptional()
@@ -221,8 +229,9 @@ export class ApplySpellDto {
   powerPoints?: number;
 }
 
+@ApiSchema({ description: 'The casting roll a cast would have.' })
 export class SpellPreviewDto {
-  @ApiProperty({ type: [KeyValueModifierDto] })
+  @ApiProperty({ description: 'Modifiers of the roll', type: [KeyValueModifierDto] })
   modifiers: KeyValueModifierDto[];
 
   @ApiProperty({ description: 'Sum of the modifiers: the SCR is the roll plus this', example: 18 })
@@ -234,7 +243,7 @@ export class SpellPreviewDto {
   @ApiProperty({ description: 'An overcast spell: the choices need a preparation round' })
   needsPreparation: boolean;
 
-  @ApiProperty({ example: 4 })
+  @ApiProperty({ description: 'Action points the cast takes', example: 4 })
   actionPoints: number;
 
   static fromPreview(preview: SpellPreview): SpellPreviewDto {
@@ -249,12 +258,13 @@ export class SpellPreviewDto {
 }
 
 /** The spell of a `cast_spell` action, as the domain keeps it (spec 030). */
+@ApiSchema({ description: 'Detail of a spell action.' })
 export class ActionSpellDto {
   @ApiProperty({
     type: 'object',
     additionalProperties: true,
     description:
-      'The spell cast, from the caster spellbook. Spec 077: `adjusted` {range, area, duration, sources[{traitId, tier, ' +
+      'The spell cast, from the caster spellbook. `adjusted` {range, area, duration, sources[{traitId, tier, ' +
       'applies}]} holds them with the magical talents of the caster, when any changes them',
   })
   spell: ActionSpell['spell'];
@@ -262,33 +272,33 @@ export class ActionSpellDto {
   @ApiProperty({ type: 'object', additionalProperties: true, description: 'Realms, realm stat bonus, level and list ranks' })
   caster: ActionSpell['caster'];
 
-  @ApiPropertyOptional({ type: 'object', additionalProperties: true })
+  @ApiPropertyOptional({ description: 'Options chosen', type: 'object', additionalProperties: true })
   options?: ActionSpell['options'];
 
   @ApiPropertyOptional({ type: 'object', additionalProperties: true, description: 'SCR: roll, modifiers and total' })
   roll?: ActionSpell['roll'];
 
-  @ApiProperty({ type: String, enum: ['success', 'no-effect', 'failure'], required: false })
+  @ApiProperty({ description: 'Result of the casting roll', type: String, enum: ['success', 'no-effect', 'failure'], required: false })
   result?: ActionSpell['result'];
 
   @ApiPropertyOptional({
     type: 'object',
     additionalProperties: true,
-    description: 'Spell failure roll; spec 077: talentModifier (Inglorious Failure +5, Graceful Recovery -5 per tier), total from 1',
+    description: 'Spell failure roll; talentModifier (Inglorious Failure +5, Graceful Recovery -5 per tier), total from 1',
   })
   failure?: ActionSpell['failure'];
 
-  @ApiProperty({ type: 'array', items: { type: 'object' }, required: false })
+  @ApiProperty({ description: 'Targets of the spell and their resistance', type: 'array', items: { type: 'object' }, required: false })
   targets?: ActionSpell['targets'];
 
-  @ApiProperty({ type: Number, nullable: true, required: false })
+  @ApiProperty({ description: 'Power points spent', type: Number, nullable: true, required: false })
   powerPointsSpent?: number | null;
 
   @ApiProperty({
     type: Number,
     nullable: true,
     required: false,
-    description: 'Spec 077: power points Power Recycling saved from a failed cast in the proposal (null without it)',
+    description: 'Power points Power Recycling saved from a failed cast in the proposal (null without it)',
   })
   powerPointsRecycled?: number | null;
 
@@ -297,7 +307,7 @@ export class ActionSpellDto {
     additionalProperties: true,
     nullable: true,
     description:
-      'Attack of an attack spell (bolt or ball), resolved with the attack endpoints after a successful SCR. Spec 077: ' +
+      'Attack of an attack spell (bolt or ball), resolved with the attack endpoints after a successful SCR. ' +
       'maxTargets of a bolt with Scope Skills (1 when missing)',
   })
   attack?: ActionSpell['attack'];

@@ -1,6 +1,7 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { ActorRoundTrait } from '../../../domain/value-objects/actor-round-trait.vo.js';
 
+@ApiSchema({ description: 'A talent or flaw of an actor that matters in combat.' })
 export class ActorRoundTraitDto {
   @ApiProperty({ description: 'Trait identifier', example: 'foiler' })
   traitId: string;

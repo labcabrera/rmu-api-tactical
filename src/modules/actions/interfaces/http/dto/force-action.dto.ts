@@ -1,9 +1,10 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import { ManageActionPointsCommand } from '../../../application/cqrs/commands/manage-action-points.command.js';
 import { FORCE_REASONS } from '../../../domain/value-objects/action-resolution.vo.js';
 import type { ForceReason } from '../../../domain/value-objects/action-resolution.vo.js';
 
+@ApiSchema({ description: 'Why an action is resolved out of turn.' })
 export class ForceResolutionDto {
   @ApiProperty({
     type: String,

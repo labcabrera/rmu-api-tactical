@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString } from 'class-validator';
 import { PrepareAttackCommandItem, PrepareAttackCommandModifiers } from '../../../application/cqrs/commands/prepare-attack.command.js';
 import { ValidationError } from '../../../../shared/domain/errors/errors.js';
@@ -16,6 +16,7 @@ import {
 import { STYLE_CRITICAL_OPTIONS } from '../../../domain/services/style-critical-option.js';
 import { ATTACK_MODES, type AttackMode } from '../../../domain/services/special-maneuvers.js';
 
+@ApiSchema({ description: 'What modifies an attack against a target, as the attacker sets it.' })
 export class PrepareAttackModifiersDto {
   @ApiProperty({ description: 'Target actor round identifier', example: 'actor-round-003' })
   @IsString()
@@ -182,7 +183,7 @@ export class PrepareAttackModifiersDto {
   chargeSpeed: ChargeSpeed | 'spring' | undefined;
 
   @ApiProperty({
-    description: 'Fighting style ability that changes the critical (workspace spec 032)',
+    description: 'Fighting style ability that changes the critical',
     required: false,
     enum: STYLE_CRITICAL_OPTIONS,
     example: 'leg-sweep',
@@ -193,7 +194,7 @@ export class PrepareAttackModifiersDto {
 
   @ApiProperty({
     type: String,
-    description: 'Workspace spec 079, A7: normal attack, disarm (Table 9-7a) or subdual (Table 9-7e)',
+    description: 'Normal attack, disarm (Table 9-7a) or subdual (Table 9-7e)',
     required: false,
     enum: ATTACK_MODES,
     example: 'normal',
@@ -239,7 +240,7 @@ export class PrepareAttackModifiersDto {
 
   @ApiProperty({
     type: Boolean,
-    description: 'Spec 079, D3: the attack is made with the flexible limb of Extra Joints (+20 when the attacker has it)',
+    description: 'The attack is made with the flexible limb of Extra Joints (+20 when the attacker has it)',
     required: false,
   })
   @IsOptional()
@@ -286,6 +287,7 @@ export class PrepareAttackModifiersDto {
   }
 }
 
+@ApiSchema({ description: 'The preparation of an attack against one target.' })
 export class PrepareAttackItemDto {
   @ApiProperty({ description: 'Name of the attack obtained from actor round', example: 'mainHand' })
   @IsString()
@@ -297,7 +299,7 @@ export class PrepareAttackItemDto {
   @IsObject()
   modifiers: PrepareAttackModifiersDto;
 
-  @ApiProperty({ description: 'Protector actor identifiers', required: false, example: ['actor-round-002'] })
+  @ApiProperty({ type: [String], description: 'Protector actor identifiers', required: false, example: ['actor-round-002'] })
   @IsArray()
   @IsOptional()
   @IsString({ each: true })

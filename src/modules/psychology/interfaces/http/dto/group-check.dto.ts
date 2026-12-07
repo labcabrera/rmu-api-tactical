@@ -1,5 +1,5 @@
 import { TemporaryModifierDto } from '../../../../actor-rounds/interfaces/http/dto/temporary-modifier.dto.js';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, Min, ValidateNested } from 'class-validator';
 import { DIFFICULTY_MAP, type Difficulty } from '../../../../actions/domain/value-objects/difficulty.vo.js';
@@ -10,6 +10,7 @@ import { ResistanceModifierDto } from './resistance-roll.dto.js';
 
 const DIFFICULTIES = [...DIFFICULTY_MAP.keys()];
 
+@ApiSchema({ description: 'The actors a group check is for: a side or a list.' })
 export class GroupSelectionDto {
   @ApiProperty({ type: [String], required: false, description: 'Every actor of these factions' })
   @IsOptional()
@@ -24,8 +25,9 @@ export class GroupSelectionDto {
   actorIds?: string[];
 }
 
+@ApiSchema({ description: 'The leader of a group check.' })
 export class LeaderRequestDto {
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier of the actor' })
   @IsString()
   actorId: string;
 
@@ -61,6 +63,7 @@ export class GroupCheckDto {
   modifiers?: ResistanceModifierDto[];
 }
 
+@ApiSchema({ description: 'A fear check of a group.' })
 export class FearCheckDto extends GroupCheckDto {
   @ApiProperty({ type: LeaderRequestDto, required: false })
   @IsOptional()
@@ -76,13 +79,13 @@ export class FearCheckDto extends GroupCheckDto {
 
   @ApiProperty({
     required: false,
-    description: 'Spec 068: actor (an NPC) whose fright level is the attack level when frightLevel is missing',
+    description: 'Actor (an NPC) whose fright level is the attack level when frightLevel is missing',
   })
   @IsOptional()
   @IsString()
   frightSourceActorId?: string;
 
-  @ApiProperty({ required: false, description: 'Spec 068: added to the fright level of frightSourceActorId (+3, +5)', example: 3 })
+  @ApiProperty({ required: false, description: 'Added to the fright level of frightSourceActorId (+3, +5)', example: 3 })
   @IsOptional()
   @IsInt()
   frightLevelModifier?: number;
@@ -108,12 +111,13 @@ export class FearCheckDto extends GroupCheckDto {
   @IsObject()
   bonuses?: Record<string, number>;
 
-  @ApiProperty({ required: false, description: 'Workspace spec 087: the fear-check-suggested alert the check answers' })
+  @ApiProperty({ required: false, description: 'The fear-check-suggested alert the check answers' })
   @IsOptional()
   @IsString()
   alertId?: string;
 }
 
+@ApiSchema({ description: 'A roll of the leader of a group.' })
 export class LeaderRollDto extends GroupCheckDto {
   @ApiProperty({ type: LeaderRequestDto })
   @ValidateNested()
@@ -131,6 +135,7 @@ export class LeaderRollDto extends GroupCheckDto {
   unmodifiedRoll?: number;
 }
 
+@ApiSchema({ description: 'A morale check of a group.' })
 export class MoraleCheckDto extends LeaderRollDto {
   @ApiProperty({ required: false, enum: DIFFICULTIES, default: 'm', description: 'How reasonable the command looks' })
   @IsOptional()
@@ -143,23 +148,24 @@ export class MoraleCheckDto extends LeaderRollDto {
   bonuses?: Record<string, number>;
 }
 
+@ApiSchema({ description: 'The leader of a group and what it brings to a check.' })
 export class LeaderDto {
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier of the actor' })
   actorId: string;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier of the actor round' })
   actorRoundId: string;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Whether the group recognizes the leader' })
   recognized: boolean;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Ranks of the leader in leadership' })
   leadershipRanks: number;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Leadership bonus of the leader' })
   leadershipBonus: number;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Tier of the leader in the Look of Eagles talent' })
   lookOfEaglesTier: number;
 
   @ApiProperty({ description: 'Added to the fear RRs of the followers' })
@@ -171,34 +177,36 @@ export class LeaderDto {
   }
 }
 
+@ApiSchema({ description: 'The unusual event a leader roll caused.' })
 export class UnusualEventDto {
-  @ApiProperty()
+  @ApiProperty({ description: 'The roll' })
   roll: number;
 
   @ApiProperty({ description: 'Outcome key (misunderstands-order, leader-fired-up...)' })
   outcome: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'Bonus the leader gives to fear resistance', required: false })
   leaderFearRrBonus?: number;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'Hits the leader takes', required: false })
   leaderHits?: number;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'Days it lasts', required: false })
   durationDays?: number;
 }
 
+@ApiSchema({ description: 'The roll of a leader.' })
 export class LeaderCheckRollDto {
-  @ApiProperty()
+  @ApiProperty({ description: 'The roll' })
   roll: number;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Whether the API rolled the dice' })
   rolledByServer: boolean;
 
-  @ApiProperty({ type: [ResistanceModifierDto] })
+  @ApiProperty({ description: 'Modifiers that make up the total', type: [ResistanceModifierDto] })
   breakdown: ResistanceModifierDto[];
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Total of the roll with its modifiers' })
   total: number;
 
   @ApiProperty({ required: false, description: 'Result key of the table (absolute-failure...)' })
@@ -212,44 +220,45 @@ export class LeaderCheckRollDto {
   }
 }
 
+@ApiSchema({ description: 'Result of a group check for one actor.' })
 export class ActorCheckResultDto {
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier of the actor' })
   actorId: string;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier of the actor round' })
   actorRoundId: string;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Name of the actor' })
   actorName: string;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier of the faction' })
   factionId: string;
 
-  @ApiProperty({ enum: ['skipped', 'resisted', 'afraid', 'follower'] })
+  @ApiProperty({ description: 'What the check left the actor in', enum: ['skipped', 'resisted', 'afraid', 'follower'] })
   status: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'The roll', required: false })
   roll?: number;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'Whether the API rolled the dice', required: false })
   rolledByServer?: boolean;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'Bonus of the actor', required: false })
   bonus?: number;
 
-  @ApiProperty({ type: [ResistanceModifierDto], required: false })
+  @ApiProperty({ description: 'Modifiers that make up the total', type: [ResistanceModifierDto], required: false })
   breakdown?: ResistanceModifierDto[];
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'Total of the roll with its modifiers', required: false })
   total?: number;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'Total needed to succeed', required: false })
   required?: number;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'How much the roll failed by', required: false })
   failure?: number;
 
-  @ApiProperty({ required: false, enum: ['mild', 'moderate', 'severe', 'extreme'] })
+  @ApiProperty({ description: 'Severity', required: false, enum: ['mild', 'moderate', 'severe', 'extreme'] })
   severity?: string;
 
   @ApiProperty({ required: false, description: 'Fear effect before the check (fear-balk...)' })
@@ -269,20 +278,21 @@ export class ActorCheckResultDto {
   }
 }
 
+@ApiSchema({ description: 'Result of a fear, morale or rally check of a group.' })
 export class GroupCheckResultDto {
-  @ApiProperty({ enum: ['fear', 'morale', 'rally'] })
+  @ApiProperty({ description: 'Check made: fear, morale or rally', enum: ['fear', 'morale', 'rally'] })
   kind: string;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Identifier of the game' })
   gameId: string;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Round of the game' })
   round: number;
 
   @ApiProperty({ type: LeaderDto, required: false })
   leader?: LeaderDto;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'Fright level', required: false })
   frightLevel?: number;
 
   @ApiProperty({ type: LeaderCheckRollDto, required: false })
@@ -291,19 +301,19 @@ export class GroupCheckResultDto {
   @ApiProperty({ required: false, description: 'Morale: refuses-hostile|refuses|needs-clarification|obeys|inspired...' })
   outcome?: string;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'Modifier the check leaves on morale', required: false })
   moraleModifier?: number;
 
-  @ApiProperty({ required: false })
+  @ApiProperty({ description: 'Days that modifier lasts', required: false })
   moraleModifierDays?: number;
 
-  @ApiProperty({ type: [TemporaryModifierDto], required: false, description: 'Spec 068: temporary modifiers given to the leader' })
+  @ApiProperty({ type: [TemporaryModifierDto], required: false, description: 'Temporary modifiers given to the leader' })
   temporaryModifiers?: TemporaryModifierDto[];
 
   @ApiProperty({ required: false, description: 'Rally: severity steps (negative calms)' })
   fearSeverityChange?: number;
 
-  @ApiProperty({ type: [ActorCheckResultDto] })
+  @ApiProperty({ description: 'Result by actor', type: [ActorCheckResultDto] })
   actors: ActorCheckResultDto[];
 
   @ApiProperty({ type: [ActorRoundDto], description: 'Actor rounds written by the check' })

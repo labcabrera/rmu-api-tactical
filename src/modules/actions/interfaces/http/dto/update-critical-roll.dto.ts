@@ -1,8 +1,9 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
 import { CRITICAL_STYLE_OPTIONS } from '../../../domain/services/style-critical-option.js';
 import { UpdateCriticalRollCommand } from '../../../application/cqrs/commands/update-critical-roll.command.js';
 
+@ApiSchema({ description: 'The roll of a critical.' })
 export class UpdateCriticalRollDto {
   @ApiProperty({ description: 'Attack name', example: 'mainHand' })
   @IsString()
@@ -19,7 +20,7 @@ export class UpdateCriticalRollDto {
   roll: number;
 
   @ApiProperty({
-    description: 'Fighting style ability decided before rolling the critical (workspace spec 032)',
+    description: 'Fighting style ability decided before rolling the critical',
     required: false,
     enum: CRITICAL_STYLE_OPTIONS,
   })
@@ -29,7 +30,7 @@ export class UpdateCriticalRollDto {
 
   @ApiProperty({
     description:
-      'Roll again a critical already rolled with a critical-reroll effect (Sense Weakness, Study Offense; spec 076): the ' +
+      'Roll again a critical already rolled with a critical-reroll effect (Sense Weakness, Study Offense): the ' +
       'new roll counts, the first one is kept as originalRoll and the effect is used up',
     required: false,
     default: false,
@@ -39,7 +40,7 @@ export class UpdateCriticalRollDto {
   reroll?: boolean;
 
   @ApiProperty({
-    description: 'The die of the closed d100 roll (spec 076): when sent, it must be the roll (err-roll-open-ended-invalid)',
+    description: 'The die of the closed d100 roll: when sent, it must be the roll (err-roll-open-ended-invalid)',
     required: false,
     type: [Number],
   })

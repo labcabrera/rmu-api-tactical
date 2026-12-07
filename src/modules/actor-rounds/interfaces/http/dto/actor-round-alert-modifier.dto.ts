@@ -1,6 +1,7 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { ActorRoundAlertModifier } from '../../../domain/value-objects/actor-round-alert-modifier.vo.js';
 
+@ApiSchema({ description: 'A modifier of the roll an alert asks for.' })
 export class ActorRoundAlertModifierDto {
   @ApiProperty({ description: 'Key of the modifier', required: true, example: 'strength' })
   key: string;

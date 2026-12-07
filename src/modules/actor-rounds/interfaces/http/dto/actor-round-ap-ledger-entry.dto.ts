@@ -1,7 +1,8 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import type { ApLedgerKind } from '../../../domain/value-objects/ap-ledger-entry.vo.js';
 import { ApLedgerEntry } from '../../../domain/value-objects/ap-ledger-entry.vo.js';
 
+@ApiSchema({ description: 'Action points an actor spent in a phase, and on what.' })
 export class ActorRoundApLedgerEntryDto {
   @ApiProperty({ description: 'Action phase (1-4)', example: 2 })
   phase: number;
@@ -22,7 +23,7 @@ export class ActorRoundApLedgerEntryDto {
 
   @ApiProperty({
     required: false,
-    description: 'Spent while concentrating on something else (spec 077): the action gets half of these AP, rounded down',
+    description: 'Spent while concentrating on something else: the action gets half of these AP, rounded down',
   })
   concentrated?: boolean;
 
