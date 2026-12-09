@@ -8,6 +8,8 @@ import {
   subdualDamage,
   subdualSeverity,
 } from '../../../../domain/services/special-maneuvers.js';
+import { heldWeaponIronGrip, IRON_GRIP_DEFENSE } from '../../../../../actor-rounds/domain/services/combat-talents-119.js';
+import { IRON_GRIP } from '../../../../../actor-rounds/domain/value-objects/actor-round-trait.vo.js';
 import { ActionAttackResult } from '../../../../domain/value-objects/action-attack.vo.js';
 import type { CombatContext } from '../combat-context.js';
 import { isMelee, isPreparing, preparation, rollModifiers, sourceSkill } from '../combat-modifiers.js';
@@ -42,6 +44,8 @@ export const CombatDisarmPlugin: CombatPlugin = {
           bag.add('disarm-skill', offsetBySkill(weapon + twoHanded, skill), { skill, penalty: weapon + twoHanded });
           const defenseRoll = modifiers.disarmDefenseRoll ?? 0;
           bag.add('disarm-defense', disarmDefenseModifier(defenseRoll), { defenseRoll });
+          // Workspace spec 119: Iron Grip of the foe with the weapon it holds
+          if (ctx.targetActor && heldWeaponIronGrip(ctx.targetActor) > 0) bag.add(IRON_GRIP, -IRON_GRIP_DEFENSE);
         },
       },
     ],

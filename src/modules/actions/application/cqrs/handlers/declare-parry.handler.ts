@@ -25,6 +25,7 @@ import {
   SHIELD_MANEUVER_TABLE,
 } from '../../../domain/value-objects/shield-maneuver.vo.js';
 import type { ActorRound } from '../../../../actor-rounds/domain/aggregates/actor-round.js';
+import type { ActionWarning } from '../../../domain/value-objects/action-medical.vo.js';
 import { parryCost } from '../../../domain/services/parry-rules.js';
 import { RoundBoCommitments } from '../../services/round-bo-commitments.js';
 import { DOMAIN_EVENT_PUBLISHER, type DomainEventPublisher } from '../../../../shared/application/ports/domain-event-publisher.port.js';
@@ -124,11 +125,27 @@ export class DeclareParryHandler implements ICommandHandler<DeclareParryCommand,
     // Update action and publish events. It stays in the parry step while a Shield maneuver is pending.
     action.status = action.hasPendingShieldManeuvers() ? 'parry' : 'pending_roll';
     action.updatedAt = new Date();
+    const passive = DeclareParryHandler.passiveWarnings(action, actorRounds);
     const reserved = await this.reserveParries(action, actorRounds);
     const updated = await this.actionRepository.update(action);
     await this.eventPublisher.publish('action', new ActionUpdatedEvent(updated));
-    updated.warnings = await this.commitments.refresh(action.gameId, game.round, reserved, [action.id]);
+    const loweredBo = await this.commitments.refresh(action.gameId, game.round, reserved, [action.id]);
+    updated.warnings = [...loweredBo, ...passive];
     return updated;
+  }
+
+  /** Workspace spec 119, decision D4: a passive actor that parries with less than half its OB is warned, not rejected. */
+  static passiveWarnings(action: Action, actorRounds: ActorRound[]): ActionWarning[] {
+    return (action.parries ?? [])
+      .filter(parry => parry.parryType === 'parry' && !parry.carriedOver && parry.parry < (parry.breakdown?.passiveMinimum ?? 0))
+      .map(parry => ({
+        code: 'passive-parry',
+        params: {
+          actor: actorRounds.find(actor => actor.actorId === parry.actorId)?.actorName ?? parry.actorId,
+          minimum: parry.breakdown!.passiveMinimum!,
+        },
+        requiresConfirm: false,
+      }));
   }
 
   /** Workspace spec 083, decision 1: the OB of the parries counts from now on. Answers the actors they belong to. */

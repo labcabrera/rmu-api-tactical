@@ -112,6 +112,21 @@ export const HEAVY_SLEEPER = 'heavy-sleeper';
 export const WINGS_VESTIGIAL = 'wings-vestigial';
 export const NEUTRAL_ODOR = 'neutral-odor';
 export const DISTINCT_ODOR = 'distinct-odor';
+// Remaining combat talents and flaws (workspace spec 119); ids of the Character Companion catalog
+export const REVERBERATIVE_STRENGTH = 'reverberative-strength';
+/** Taken for a melee weapon type. */
+export const IRON_GRIP = 'iron-grip';
+/** Taken for a melee weapon type. */
+export const SHIELD_BANE = 'shield-bane';
+export const COMPOSURE = 'composure';
+/** Taken for a race (its specialization is the name of the race). */
+export const VIOLENT_PREJUDICE = 'violent-prejudice';
+export const PASSIVE_TRAIT = 'passive';
+/** Taken for a race. */
+export const THE_SLAIN = 'the-slain';
+export const GEAR_BREAKER = 'gear-breaker';
+export const PAIN_INTOLERANT = 'pain-intolerant';
+export const POWER_BURN = 'power-burn';
 
 /** Talent or flaw of the actor, copied from its character sheet. */
 export class ActorRoundTrait {

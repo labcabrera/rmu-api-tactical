@@ -257,7 +257,7 @@ export class ManeuverModifiersDto {
     required: false,
     description:
       'Situational talents of the actor for this skill (traitId, value, tier, condition, mode ticked or ' +
-      'automatic, rule, specialization, replaces)',
+      'automatic, defaultTicked, rule, specialization, replaces)',
   })
   situationalTraits?: SituationalTraitOption[];
 

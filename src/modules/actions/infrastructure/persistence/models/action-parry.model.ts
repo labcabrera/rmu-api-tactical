@@ -16,6 +16,9 @@ export class ParryBreakdownModel {
 
   @Prop({ type: Number, required: false })
   protectPenalty?: number;
+
+  @Prop({ type: Number, required: false })
+  passiveMinimum?: number;
 }
 
 @Schema({ _id: false })

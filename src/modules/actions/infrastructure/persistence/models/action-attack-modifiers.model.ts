@@ -104,4 +104,11 @@ export class ActionAttackModifiers {
   /** Workspace spec 079, D3. */
   @Prop({ type: Boolean, required: false })
   public extraJoints?: boolean;
+
+  /** Workspace spec 119. */
+  @Prop({ type: Boolean, required: false })
+  public violentPrejudice?: boolean;
+
+  @Prop({ type: Boolean, required: false })
+  public theSlain?: boolean;
 }

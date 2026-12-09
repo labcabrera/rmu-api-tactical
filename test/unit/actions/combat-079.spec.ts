@@ -12,6 +12,7 @@ import { ActorRoundAttack } from '../../../src/modules/actor-rounds/domain/value
 import { ActorRound } from '../../../src/modules/actor-rounds/domain/aggregates/actor-round.js';
 import { ActorRoundDefense } from '../../../src/modules/actor-rounds/domain/value-objects/actor-round-defense.vo.js';
 import { attack, load } from '../actor-rounds/actor-round-test.factory.js';
+import { ActorRoundTrait } from '../../../src/modules/actor-rounds/domain/value-objects/actor-round-trait.vo.js';
 
 const action = (actorId: string, actionType: ActionType, phaseStart: number, extra: Partial<ActionProps> = {}): Action =>
   Action.fromProps({
@@ -212,5 +213,19 @@ describe('Workspace spec 079, A5: fixed costs of Table 8-1', () => {
     expect(Action.isEffort('other', 'pick-lock')).toBe(false);
     expect(Action.isEffort('movement')).toBe(true);
     expect(Action.isEffort('other')).toBe(false);
+  });
+});
+
+describe('Workspace spec 119: Violent Prejudice does not parry the race it hates', () => {
+  it.each([
+    ['Orc', ['parry-violent-prejudice'], 0],
+    ['Elf', [], 1],
+  ])('attacked by an %s', (raceName, reasons, parries) => {
+    const attackAction = action('attacker', 'melee_attack', 2, { attacks: [meleeAttack('defender')] });
+    const defender = Object.assign(actor('defender'), { traits: [new ActorRoundTrait('violent-prejudice', 1, 'Orc')] });
+    const attacker = Object.assign(actor('attacker'), { raceName, actorType: 'character' });
+    attackAction.processParryOptions([defender], [action('defender', 'melee_attack', 1)], 2, new Map(), new Map(), attacker);
+    expect((attackAction.parryExclusions ?? []).map(exclusion => exclusion.reason)).toEqual(reasons);
+    expect(attackAction.parries ?? []).toHaveLength(parries);
   });
 });

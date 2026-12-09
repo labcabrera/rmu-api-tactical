@@ -26,7 +26,10 @@ export class ResolveAlertHandler implements ICommandHandler<ResolveAlertCommand,
     const game = await this.gameRepository.findById(actorRound.gameId);
     game?.checkNotFinished();
 
-    const held = actorRound.resolveAlert(command.alertId, command.outcome, command.side, Game.effectPhaseIn(game, actorRound.round));
+    const held = actorRound.resolveAlert(command.alertId, command.outcome, command.side, Game.effectPhaseIn(game, actorRound.round), {
+      roll: command.roll,
+      bonus: command.bonus,
+    });
     const updated = await this.actorRoundRepository.update(actorRound);
     // Workspace spec 077, decision A2.4: a failed Mental Focus maneuver interrupts the held actions.
     if (held.length > 0) {

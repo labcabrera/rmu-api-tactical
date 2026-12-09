@@ -14,5 +14,8 @@ export class ResolveAlertCommand {
     public readonly outcome?: AlertOutcome,
     /** Workspace spec 079, C1: the side of the limb of a confirmed limb-loss alert, when its injury has none */
     public readonly side?: BodySide,
+    /** Workspace spec 119: the roll of an Iron Grip maneuver or a Passive check, and the bonus used instead of the alert's */
+    public readonly roll?: number,
+    public readonly bonus?: number,
   ) {}
 }

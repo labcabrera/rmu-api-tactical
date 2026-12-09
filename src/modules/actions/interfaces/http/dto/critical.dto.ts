@@ -90,6 +90,9 @@ export class CriticalDto {
   @ApiProperty({ type: String, required: false, enum: ['offense', 'defense'], description: 'Who rolled the critical again' })
   rerolledBy?: 'offense' | 'defense';
 
+  @ApiProperty({ type: String, required: false, description: 'Talent that added the critical', example: 'reverberative-strength' })
+  traitId?: string;
+
   static fromEntity(entity: Critical): CriticalDto {
     const dto = new CriticalDto();
     dto.key = entity.key;
@@ -100,6 +103,7 @@ export class CriticalDto {
     dto.styleOption = entity.styleOption ? { ...entity.styleOption } : undefined;
     if (entity.originalRoll !== undefined && entity.originalRoll !== null) dto.originalRoll = entity.originalRoll;
     if (entity.rerolledBy) dto.rerolledBy = entity.rerolledBy;
+    if (entity.traitId) dto.traitId = entity.traitId;
     dto.result = entity.result
       ? {
           text: entity.result.text,

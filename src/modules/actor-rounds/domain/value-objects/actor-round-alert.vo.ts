@@ -214,15 +214,48 @@ export class ActorRoundAlert {
    */
   static buildBreakage(
     origin: BreakageOrigin,
-    props: { attackName?: string; location?: AttackLocation; penalty?: number; itemId?: string; candidates: string[] },
+    props: {
+      attackName?: string;
+      location?: AttackLocation;
+      penalty?: number;
+      itemId?: string;
+      candidates: string[];
+      /** Workspace spec 119: the attacker has Shield Bane; it counts when the item checked is a shield. */
+      shieldBane?: number;
+    },
   ): ActorRoundAlert {
     const modifiers = [new ActorRoundAlertModifier('origin', null, origin)];
     if (props.attackName) modifiers.push(new ActorRoundAlertModifier('attackName', null, props.attackName));
     if (props.location) modifiers.push(new ActorRoundAlertModifier('location', null, props.location));
     if (props.penalty) modifiers.push(new ActorRoundAlertModifier('penalty', props.penalty, null));
+    if (props.shieldBane) modifiers.push(new ActorRoundAlertModifier('shieldBane', props.shieldBane, null));
     if (props.itemId) modifiers.push(new ActorRoundAlertModifier('itemId', null, props.itemId));
     props.candidates.forEach(candidate => modifiers.push(new ActorRoundAlertModifier('candidate', null, candidate)));
     return new ActorRoundAlert(randomUUID(), 'breakage', `Breakage roll from ${origin}`, modifiers);
+  }
+
+  /** Workspace spec 119: a fumble would drop the weapon; a maneuver with its skill (`bonus`, the -50 included) keeps it. */
+  static buildIronGrip(attackName: string, bonus: number): ActorRoundAlert {
+    return new ActorRoundAlert(randomUUID(), 'iron-grip', 'Iron Grip: maneuver to keep the weapon', [
+      new ActorRoundAlertModifier('attackName', null, attackName),
+      new ActorRoundAlertModifier('bonus', bonus, null),
+    ]);
+  }
+
+  /** Workspace spec 119: the check of the Passive flaw; `bonus` is 3 x SD, `injured` the bonus when it is hurt. */
+  static buildPassiveCheck(bonus: number, injured: number): ActorRoundAlert {
+    return new ActorRoundAlert(randomUUID(), 'passive-check', 'Passive: check to get worked up', [
+      new ActorRoundAlertModifier('bonus', bonus, null),
+      new ActorRoundAlertModifier('injured', injured, null),
+    ]);
+  }
+
+  /** Workspace spec 119: the physical RR of Pain Intolerant against its own level, less the damage taken. */
+  static buildPainIntolerant(level: number, damage: number): ActorRoundAlert {
+    return new ActorRoundAlert(randomUUID(), 'pain-intolerant', `Pain Intolerant: physical RR after ${damage} hits`, [
+      new ActorRoundAlertModifier('level', level, null),
+      new ActorRoundAlertModifier('damage', damage, null),
+    ]);
   }
 
   /** Workspace spec 040: the physical RR an actor dying in frenzy makes in the upkeep. */

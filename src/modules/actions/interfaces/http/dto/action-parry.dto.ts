@@ -20,6 +20,8 @@ export class ParryBreakdownDto {
   penalty: number;
   /** Protect penalty left after the Protect skill, for a protector. */
   protectPenalty?: number;
+  /** What a passive actor has to parry with at least (Passive flaw). */
+  passiveMinimum?: number;
 
   static fromEntity(entity: ParryBreakdown): ParryBreakdownDto {
     const dto = new ParryBreakdownDto();
@@ -27,6 +29,7 @@ export class ParryBreakdownDto {
     dto.bo = entity.bo;
     dto.penalty = entity.penalty;
     dto.protectPenalty = entity.protectPenalty;
+    dto.passiveMinimum = entity.passiveMinimum;
     return dto;
   }
 }

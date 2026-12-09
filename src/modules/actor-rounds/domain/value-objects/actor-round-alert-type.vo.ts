@@ -12,6 +12,8 @@
  * rounds it holds its breath makes an absolute Endurance maneuver, C4). Workspace spec 100 (house rules):
  * `fear-surrounded` and `fear-alone` (the individual fear RR of an actor surrounded or last standing of its side) and
  * `fear-ease-suggested` (a side won the round: the game master may lift the balk and retreat of its members).
+ * Workspace spec 119: `iron-grip` (a fumble would drop the weapon), `passive-check` (the upkeep check of the Passive flaw)
+ * and `pain-intolerant` (the physical RR after taking damage).
  */
 export type ActorRoundAlertType =
   | 'endurance'
@@ -33,4 +35,7 @@ export type ActorRoundAlertType =
   | 'breath-check'
   | 'fear-surrounded'
   | 'fear-alone'
-  | 'fear-ease-suggested';
+  | 'fear-ease-suggested'
+  | 'iron-grip'
+  | 'passive-check'
+  | 'pain-intolerant';

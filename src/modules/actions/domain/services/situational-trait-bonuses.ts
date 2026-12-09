@@ -1,6 +1,7 @@
 import {
   ActorRoundTrait,
   ANIMAL_EMPATHY,
+  COMPOSURE,
   DISTINCT_ODOR,
   EMPATHY,
   EXTRA_JOINTS,
@@ -10,8 +11,10 @@ import {
   MUSICAL,
   NEUTRAL_ODOR,
   PERFECT_PITCH,
+  VIOLENT_PREJUDICE,
   WINGS_VESTIGIAL,
 } from '../../../actor-rounds/domain/value-objects/actor-round-trait.vo.js';
+import { COMPANION_RULE } from '../../../actor-rounds/domain/services/combat-talents-119.js';
 import { ValidationError } from '../../../shared/domain/errors/errors.js';
 import { KeyValueModifier, type ModifierParams } from '../value-objects/key-value-modifier.vo.js';
 import { FALL_CONTROL, type ManeuverPurpose } from '../value-objects/maneuver-purpose.vo.js';
@@ -28,7 +31,15 @@ export const ERR_SITUATIONAL_TRAIT = 'err-maneuver-situational-trait';
  * fall and perceiving by smell.
  */
 export type SituationalCondition =
-  'calm-or-persuade' | 'read-emotions' | 'animal-of-its-type' | 'flexible-limb' | 'wake-up' | 'fall-control' | 'perceive-by-smell';
+  | 'calm-or-persuade'
+  | 'read-emotions'
+  | 'animal-of-its-type'
+  | 'flexible-limb'
+  | 'wake-up'
+  | 'fall-control'
+  | 'perceive-by-smell'
+  | 'high-stress'
+  | 'hated-race';
 
 /**
  * A talent that only helps in some situations (workspace spec 079, D3), as the fixed style bonuses of
@@ -47,6 +58,10 @@ export interface SituationalTraitBonus {
   fixed?: boolean;
   condition: SituationalCondition;
   mode: 'ticked' | 'automatic';
+  /** Ticked from the start: a maneuver of a combat is made under stress (workspace spec 119, decision D3). */
+  defaultTicked?: boolean;
+  /** Specializations of a skill it does not count for (Intimidation in Violent Prejudice). */
+  exceptSpecializations?: Record<string, string[]>;
   /** Automatic ones: the purpose of the maneuver that triggers it. */
   purpose?: ManeuverPurpose;
   /**
@@ -114,6 +129,25 @@ export const SITUATIONAL_TRAIT_BONUSES: SituationalTraitBonus[] = [
     purpose: FALL_CONTROL,
     rule: SITUATIONAL_TRAIT_RULE,
   },
+  {
+    traitId: COMPOSURE,
+    skills: ['influence', 'leadership'],
+    valuePerTier: 10,
+    condition: 'high-stress',
+    mode: 'ticked',
+    defaultTicked: true,
+    rule: COMPANION_RULE,
+  },
+  {
+    traitId: VIOLENT_PREJUDICE,
+    categories: ['social'],
+    exceptSpecializations: { influence: ['intimidation'] },
+    valuePerTier: -10,
+    fixed: true,
+    condition: 'hated-race',
+    mode: 'ticked',
+    rule: COMPANION_RULE,
+  },
 ];
 
 /**
@@ -141,6 +175,8 @@ export interface SituationalTraitOption {
   tier: number;
   condition: SituationalCondition;
   mode: 'ticked' | 'automatic';
+  /** It starts ticked (workspace spec 119). */
+  defaultTicked?: boolean;
   rule: string;
   /** The trait's specialization (the animal type of Animal Empathy). */
   specialization?: string;
@@ -153,6 +189,7 @@ const appliesToSkill = (entry: SituationalTraitBonus, maneuver: SituationalManeu
   const bySkill = !!entry.skills?.includes(maneuver.skillId);
   const byCategory = !!maneuver.categoryId && !!entry.categories?.includes(maneuver.categoryId);
   if (!bySkill && !byCategory) return false;
+  if (maneuver.specialization && entry.exceptSpecializations?.[maneuver.skillId]?.includes(maneuver.specialization)) return false;
   const specializations = entry.specializations?.[maneuver.skillId];
   return !specializations || (!!maneuver.specialization && specializations.includes(maneuver.specialization));
 };
@@ -185,6 +222,7 @@ export function situationalTraitOptions(traits: ActorRoundTrait[] | undefined, m
       rule: entry.rule,
     };
     if (specialization) option.specialization = specialization;
+    if (entry.defaultTicked) option.defaultTicked = true;
     if (replaces !== undefined) option.replaces = replaces;
     return [option];
   });

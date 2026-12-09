@@ -14,7 +14,8 @@ import { NotFoundError, UnprocessableEntityError, ValidationError } from '../../
 import { lethalityOf, STRATEGIC_GAME_PORT } from '../../../../strategic/application/ports/strategic-game.port.js';
 import { StrategicGameApiClient } from '../../../../strategic/infrastructure/api-clients/api.strategic-game.adapter.js';
 import { Action } from '../../../domain/aggregates/action.js';
-import { FEAR_BALK, FEAR_RETREAT } from '../../../../actor-rounds/domain/value-objects/actor-round-effect.vo.js';
+import { heldWeaponIronGrip } from '../../../../actor-rounds/domain/services/combat-talents-119.js';
+import { FEAR_BALK, FEAR_RETREAT, PASSIVE_FLAW } from '../../../../actor-rounds/domain/value-objects/actor-round-effect.vo.js';
 import { ActorRoundTrait } from '../../../../actor-rounds/domain/value-objects/actor-round-trait.vo.js';
 import type { ActionWarning } from '../../../domain/value-objects/action-medical.vo.js';
 import { ActionUpdatedEvent } from '../../../domain/events/action.events.js';
@@ -89,7 +90,10 @@ export class PrepareAttackHandler implements ICommandHandler<PrepareAttackComman
     const sourceActorRound = actors.find(a => a.actorId === action.actorId)!;
     // The AP of the attack come from the ledger; below the minimum it cannot be prepared unless forced (spec 011, §4).
     action.checkResolvable(sourceActorRound, currentPhase);
-    const warnings = PrepareAttackHandler.chargeWarnings(command, sourceActorRound);
+    const warnings = [
+      ...PrepareAttackHandler.chargeWarnings(command, sourceActorRound),
+      ...PrepareAttackHandler.passiveWarnings(command, sourceActorRound),
+    ];
     action.actionPoints = action.apOf(sourceActorRound, currentPhase);
     const actionAttacks = command.attacks.map(attack => this.mapAttacks(attack, action, sourceActorRound));
     actionAttacks.forEach(attack => PrepareAttackHandler.checkSpecialManeuvers(action, attack));
@@ -153,7 +157,7 @@ export class PrepareAttackHandler implements ICommandHandler<PrepareAttackComman
     const maneuverSkills = new Map(
       targetActors.map(actor => [actor.actorId, PrepareAttackHandler.parryManeuverSkill(actor, characters.get(actor.actorId))]),
     );
-    action.processParryOptions(targetActors, roundActions, currentPhase, reverseStrikes, maneuverSkills);
+    action.processParryOptions(targetActors, roundActions, currentPhase, reverseStrikes, maneuverSkills, sourceActorRound);
     action.markPrepared();
 
     action.updatedAt = new Date();
@@ -185,6 +189,16 @@ export class PrepareAttackHandler implements ICommandHandler<PrepareAttackComman
       throw new ValidationError('A retreating actor cannot charge (workspace spec 068)', 'err-action-fear', { state: fear });
     }
     return fear === FEAR_BALK ? [{ code: 'fear-balk-charge', params: { state: fear }, requiresConfirm: false }] : [];
+  }
+
+  /** Workspace spec 119, decision D4: a passive actor keeps half its OB to parry; attacking with more is a warning. */
+  static passiveWarnings(command: PrepareAttackCommand, attacker: ActorRound): ActionWarning[] {
+    if (!attacker.hasEffect(PASSIVE_FLAW)) return [];
+    const over = command.attacks.some(attack => {
+      const weapon = attacker.attacks.find(each => each.attackName === attack.attackName);
+      return weapon?.type === 'melee' && attack.modifiers.bo > Math.floor(weapon.baseBo / 2);
+    });
+    return over ? [{ code: 'passive-half-ob', requiresConfirm: false }] : [];
   }
 
   private async prepareAttack(input: CombatPrepareAttackInput): Promise<CombatContext> {
@@ -347,6 +361,10 @@ export class PrepareAttackHandler implements ICommandHandler<PrepareAttackComman
     }
     const table = ctx.sourceAttack!.attackTable;
     const modifiers = await this.attackTables.modifiers(table);
+    // Workspace spec 119: Iron Grip II cannot be disarmed
+    if (mode === 'disarm' && heldWeaponIronGrip(ctx.targetActor!) >= 2) {
+      throw new ValidationError(`${ctx.targetActor!.actorName} cannot be disarmed (Iron Grip)`, 'err-disarm-iron-grip');
+    }
     const value = specialManeuverModifier(mode === 'disarm' ? modifiers.disarm : modifiers.subdual, ctx.attack!.type);
     if (value === null) {
       throw new ValidationError(`The attack table ${table} does not allow to ${mode}`, 'err-attack-mode-invalid', {
@@ -549,6 +567,8 @@ export class PrepareAttackHandler implements ICommandHandler<PrepareAttackComman
     }
     modifiers.meleeCoverActorIds = [...new Set(special?.meleeCoverActorIds ?? [])];
     if (special?.extraJoints) modifiers.extraJoints = true;
+    if (special?.violentPrejudice) modifiers.violentPrejudice = true;
+    if (special?.theSlain) modifiers.theSlain = true;
     if (modifiers.styleCriticalOption) {
       checkStyleCriticalOption(source.activeStyle, commandAttack.attackName, modifiers.styleCriticalOption);
     }

@@ -4038,6 +4038,7 @@ components:
             - spasm
             - hazard
             - suffocation
+            - power-burn
         actionId:
           type: string
           description: Identifier of the action
@@ -7056,6 +7057,12 @@ components:
             - left
             - right
           description: "Confirmed limb-loss alert: the side of the limb when its injury has none"
+        roll:
+          type: number
+          description: "Roll of an iron-grip or passive-check alert: over 100 with its bonus it passes"
+        bonus:
+          type: number
+          description: Bonus of that roll, instead of the one of the alert
       description: How an alert handled by hand ended.
     ResolveCriticalAlertDto:
       type: object
@@ -7976,6 +7983,12 @@ components:
         extraJoints:
           type: boolean
           description: The attack is made with the flexible limb of Extra Joints
+        violentPrejudice:
+          type: boolean
+          description: The NPC is of the race of Violent Prejudice
+        theSlain:
+          type: boolean
+          description: The NPC is of the race of The Slain
       description: What modifies an attack against a target.
     ActionAttackReactionDto:
       type: object
@@ -9126,6 +9139,12 @@ components:
         extraJoints:
           type: boolean
           description: The attack is made with the flexible limb of Extra Joints (+20 when the attacker has it)
+        violentPrejudice:
+          type: boolean
+          description: The NPC of the attack is of the race of the Violent Prejudice of the other combatant
+        theSlain:
+          type: boolean
+          description: The NPC of the attack is of the race of the The Slain of the other combatant
       description: What modifies an attack against a target, as the attacker sets it.
       required:
         - targetId
@@ -9764,7 +9783,7 @@ components:
           type: object
           description: "feat-of-strength: bodyWeight and strengthBonus of the sheet (null when it has none), the Adrenal Strength weightMultiplier, and the result (difficulty of Table 5-2) or the invalid reason of the load asked for"
         situationalTraits:
-          description: Situational talents of the actor for this skill (traitId, value, tier, condition, mode ticked or automatic, rule, specialization, replaces)
+          description: Situational talents of the actor for this skill (traitId, value, tier, condition, mode ticked or automatic, defaultTicked, rule, specialization, replaces)
           type: array
           items:
             type: object
@@ -10367,7 +10386,7 @@ components:
           description: "frenzy-dying: physical RR at attack level 0 of a frenzy-dying actor, that dies when it fails"
         alertId:
           type: string
-          description: The frenzy-dying, revulsion-rr, fear-surrounded or fear-alone alert the RR answers, closed with its result
+          description: The frenzy-dying, revulsion-rr, fear-surrounded, fear-alone or pain-intolerant alert the RR answers, closed with its result
       description: A resistance roll to resolve.
       required:
         - kind

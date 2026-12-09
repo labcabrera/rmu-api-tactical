@@ -185,6 +185,13 @@ export class CombatAttackRollResolverService {
           undefined,
         ),
     );
+    const extra = ctx.extraCritical;
+    if (extra) {
+      const key = `${extra.criticalType}_${extra.severity}_${criticals.length + 1}`.toLowerCase();
+      const critical = new Critical(key, 'pending_roll', extra.criticalType, extra.severity, undefined, undefined);
+      critical.traitId = extra.traitId;
+      criticals.push(critical);
+    }
     ctx.attack!.results!.criticals = criticals;
     ctx.attack!.roll!.criticalRolls = new Map(criticals.map(critical => [critical.key, undefined]));
   }

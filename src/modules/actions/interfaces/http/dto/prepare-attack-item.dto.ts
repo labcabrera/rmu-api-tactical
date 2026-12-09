@@ -247,6 +247,24 @@ export class PrepareAttackModifiersDto {
   @IsBoolean()
   extraJoints: boolean | undefined;
 
+  @ApiProperty({
+    type: Boolean,
+    description: 'The NPC of the attack is of the race of the Violent Prejudice of the other combatant',
+    required: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  violentPrejudice: boolean | undefined;
+
+  @ApiProperty({
+    type: Boolean,
+    description: 'The NPC of the attack is of the race of the The Slain of the other combatant',
+    required: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  theSlain: boolean | undefined;
+
   static toCommand(dto: PrepareAttackModifiersDto): PrepareAttackCommandModifiers {
     return new PrepareAttackCommandModifiers(
       dto.targetId,
@@ -282,6 +300,8 @@ export class PrepareAttackModifiersDto {
         unfamiliarAnatomy: dto.unfamiliarAnatomy,
         meleeCoverActorIds: dto.meleeCoverActorIds,
         extraJoints: dto.extraJoints,
+        violentPrejudice: dto.violentPrejudice,
+        theSlain: dto.theSlain,
       },
     );
   }

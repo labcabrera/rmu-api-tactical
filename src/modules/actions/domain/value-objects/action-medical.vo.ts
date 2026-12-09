@@ -134,4 +134,6 @@ export type ActionWarningCode =
   | 'limb-lost'
   | 'fear-balk-pace'
   | 'fear-balk-charge'
-  | 'fear-retreat-pace';
+  | 'fear-retreat-pace'
+  | 'passive-half-ob'
+  | 'passive-parry';

@@ -12,6 +12,8 @@ export interface ParryBreakdown {
   bo: number;
   penalty: number;
   protectPenalty?: number;
+  /** Workspace spec 119: what a passive actor has to parry with at least. */
+  passiveMinimum?: number;
 }
 
 /** An actor who cannot parry or protect against the attack, and why (spec 051). */
@@ -19,7 +21,7 @@ export interface ParryExclusion {
   actorId: string;
   targetActorId: string;
   parryType: ParryType;
-  /** `parry-forbidden`, `parry-last-action` or `parry-no-ob`: the key of its explanation. */
+  /** `parry-forbidden`, `parry-last-action`, `parry-no-ob` or `parry-violent-prejudice`: the key of its explanation. */
   reason: string;
   params?: ModifierParams;
 }
