@@ -120,6 +120,12 @@ export class ActionAttackModifiersDto {
   @ApiProperty({ type: Boolean, description: 'The attack is made with the flexible limb of Extra Joints', required: false })
   public extraJoints: boolean;
 
+  @ApiProperty({ type: Boolean, description: 'The NPC is of the race of Violent Prejudice', required: false })
+  public violentPrejudice: boolean;
+
+  @ApiProperty({ type: Boolean, description: 'The NPC is of the race of The Slain', required: false })
+  public theSlain: boolean;
+
   static fromEntity(entity: ActionAttackModifiers): ActionAttackModifiersDto {
     const dto = new ActionAttackModifiersDto();
     dto.targetId = entity.targetId;
@@ -155,6 +161,8 @@ export class ActionAttackModifiersDto {
     dto.unfamiliarAnatomy = entity.unfamiliarAnatomy ?? false;
     dto.meleeCoverActorIds = entity.meleeCoverActorIds ?? [];
     dto.extraJoints = entity.extraJoints ?? false;
+    dto.violentPrejudice = entity.violentPrejudice ?? false;
+    dto.theSlain = entity.theSlain ?? false;
     return dto;
   }
 }

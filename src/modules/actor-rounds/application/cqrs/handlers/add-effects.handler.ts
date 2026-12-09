@@ -40,7 +40,8 @@ export class AddEffectsHandler implements ICommandHandler<AddEffectsCommand, Act
     this.heal(actorRound, command, application);
     (command.fumbleCriticals || []).forEach(severity => actorRound.addFumbleCriticalAlert(severity, command.fumbleAttackName));
     (command.poisonExposures || []).forEach(exposure => actorRound.exposeToPoison(exposure.poison, exposure.source));
-    if (command.disarmBreakage) actorRound.addDisarmBreakageAlert();
+    if (command.disarmBreakage) actorRound.addDisarmBreakageAlert(command.disarmShieldBane);
+    if (command.ironGripAttackName) actorRound.addIronGripAlert(command.ironGripAttackName);
     const updated = await this.actorRoundRepository.update(actorRound);
     await this.releaseGrapples(updated, command);
     //TODO notify event bus

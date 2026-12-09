@@ -1,4 +1,5 @@
 import type { ActorRound } from '../../../actor-rounds/domain/aggregates/actor-round.js';
+import { PASSIVE_FLAW } from '../../../actor-rounds/domain/value-objects/actor-round-effect.vo.js';
 import { activeStyleAbility } from '../../../actor-rounds/domain/value-objects/actor-round-fighting-style.vo.js';
 import { FRENZY_GREATER_TRAIT, FRENZY_TRAIT } from '../../../actor-rounds/domain/value-objects/actor-round-trait.vo.js';
 import { UnprocessableEntityError } from '../../../shared/domain/errors/errors.js';
@@ -27,6 +28,10 @@ export const validateFrenzyPurpose = (actorRound: ActorRound, skillId: string, p
   if (purpose === 'frenzy-exit') {
     if (level === 0) throw new UnprocessableEntityError('The actor is not in frenzy', 'err-frenzy-not-in-frenzy');
     return;
+  }
+  // Workspace spec 119: no frenzy while passive
+  if (actorRound.hasEffect(PASSIVE_FLAW)) {
+    throw new UnprocessableEntityError('A passive actor cannot enter the frenzy', 'err-frenzy-passive');
   }
   const greater = actorRound.traitTier(FRENZY_GREATER_TRAIT) > 0;
   if (purpose === 'frenzy-enter-greater' && !greater) {

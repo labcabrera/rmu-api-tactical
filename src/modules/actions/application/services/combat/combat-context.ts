@@ -69,6 +69,8 @@ export interface CombatContext {
   attackTableEntry?: AttackTableEntry;
   /** Critical severities the table entry turns into, one critical each (an F..J result becomes several). */
   criticalSeverities?: string[];
+  /** Workspace spec 119: a critical of another type a talent adds to the ones of the attack (Reverberative Strength). */
+  extraCritical?: { criticalType: string; severity: string; traitId: string };
   attackCalculation?: CombatAttackCalculatedResult;
   criticalKey?: string;
   criticalRoll?: number;

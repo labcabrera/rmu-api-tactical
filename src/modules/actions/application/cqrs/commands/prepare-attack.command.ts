@@ -73,6 +73,9 @@ export interface PrepareAttackCommandSpecial {
   meleeCoverActorIds?: string[];
   /** Workspace spec 079, D3: the attack is made with the flexible limb of Extra Joints. */
   extraJoints?: boolean;
+  /** Workspace spec 119, decision D9: the NPC of the attack is of the race of the other's racial trait. */
+  violentPrejudice?: boolean;
+  theSlain?: boolean;
 }
 
 export class PrepareAttackCommandParryItem {

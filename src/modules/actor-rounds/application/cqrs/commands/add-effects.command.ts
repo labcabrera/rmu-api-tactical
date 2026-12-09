@@ -38,6 +38,10 @@ export class AddEffectsCommand extends AuthenticatedCommand {
     public readonly poisonExposures: { poison: PoisonData; source: InjurySource }[] = [],
     /** A successful disarm dropped the actor's weapon: it takes a breakage check (workspace spec 079, Table 9-7a). */
     public disarmBreakage = false,
+    /** Workspace spec 119: Shield Bane of the disarming attacker, for the breakage check of a shield. */
+    public disarmShieldBane?: number,
+    /** Workspace spec 119: the fumbled attack whose weapon an Iron Grip maneuver can keep. */
+    public ironGripAttackName?: string,
   ) {
     super(userId, roles);
   }

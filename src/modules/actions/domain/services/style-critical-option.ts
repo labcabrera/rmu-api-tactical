@@ -29,7 +29,9 @@ export const checkStyleCriticalOption = (style: ActorRoundActiveStyle | null | u
  */
 export const applyStyleCriticalOption = (criticals: Critical[], abilityId: string): void => {
   const type = CRITICAL_TYPE_BY_OPTION[abilityId];
-  criticals.forEach((critical, index) => {
+  // Workspace spec 119: the style does not change the critical a talent added
+  const own = criticals.filter(critical => !critical.traitId);
+  own.forEach((critical, index) => {
     const option: CriticalStyleOption = {
       abilityId,
       originalType: critical.criticalType,

@@ -55,13 +55,18 @@ export class CreateActorRoundHandler implements ICommandHandler<CreateActorRound
     if (!actor.npcId) throw new ValidationError(`Actor ${actor.name} is an NPC without npcId`);
     const npc = await this.npcPort.findById(actor.npcId);
     if (!npc) throw new ValidationError(`NPC ${actor.npcId} not found`, 'err-npc-not-found');
-    return this.npcMapper.toActorRound(gameId, round, actor, npc);
+    const actorRound = this.npcMapper.toActorRound(gameId, round, actor, npc);
+    actorRound.startPassive(0);
+    return actorRound;
   }
 
   private async buildActorRoundFromCharacter(gameId: string, round: number, characterId: string): Promise<ActorRound> {
     const character = await this.characterClient.findById(characterId);
     if (!character) throw new ValidationError(`Character ${characterId} not found`);
     const items = await this.itemClient.findByCharacterId(characterId);
-    return this.characterMapper.toActorRound(gameId, round, character, items);
+    const actorRound = this.characterMapper.toActorRound(gameId, round, character, items);
+    // Workspace spec 119, decision D7: a Passive actor starts the combat passive
+    actorRound.startPassive(character.statistics?.sd?.totalBonus ?? 0);
+    return actorRound;
   }
 }

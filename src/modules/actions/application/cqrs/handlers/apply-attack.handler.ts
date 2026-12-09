@@ -26,6 +26,7 @@ import {
 import {
   ActorRoundTrait,
   NON_VIOLENT_TRAIT,
+  POWER_BURN,
   PAIN_RESISTANCE,
   PRESSING_THE_ADVANTAGE,
   RAPID_BLEEDER,
@@ -33,6 +34,12 @@ import {
   STUN_RESISTANCE,
 } from '../../../../actor-rounds/domain/value-objects/actor-round-trait.vo.js';
 import { type CriticalEffectData, CriticalInjuryFactory } from '../../../../actor-rounds/domain/services/critical-injury.factory.js';
+import {
+  hasShieldBane,
+  heldWeaponIronGrip,
+  ironGripOf,
+  SHIELD_BANE_PENALTY,
+} from '../../../../actor-rounds/domain/services/combat-talents-119.js';
 import type { HpChange } from '../../../../actor-rounds/domain/value-objects/hp-log-entry.vo.js';
 import { type InjurySource, sideOfRoll } from '../../../../actor-rounds/domain/value-objects/injury.vo.js';
 import { type GameRepository, GAME_REPOSITORY } from '../../../../games/application/ports/game-repository.port.js';
@@ -129,7 +136,7 @@ export class ApplyAttackHandler implements ICommandHandler<ApplyAttackCommand, A
     // An attack spell takes its power points when its attack is applied (spec 030, phase 4); first, in case the caster
     // has no longer enough.
     const sourceRound = actors.find(a => a.actorId === action.actorId)!;
-    if (action.actionType === 'cast_spell') await this.spendSpellPower(action, sourceRound);
+    const powerSpent = action.actionType === 'cast_spell' ? await this.spendSpellPower(action, sourceRound) : 0;
     // A spell is not a weapon: no OB of the actor round is used. Nor by a reaction, out of the OB of the round (spec 076).
     const substractBoCommands =
       action.actionType === 'cast_spell' || action.isReaction()
@@ -144,6 +151,12 @@ export class ApplyAttackHandler implements ICommandHandler<ApplyAttackCommand, A
 
     const updateCommands = new Map<string, AddEffectsCommand>();
     const origin: AttackOrigin = { game, action, sourceActor };
+    // Workspace spec 119: Power Burn, a hit per power point
+    if (powerSpent > 0 && ActorRoundTrait.tierOf(sourceActor.traits, POWER_BURN) > 0) {
+      const cmd = this.commandFor(sourceActor, applications, updateCommands, command.userId, command.roles);
+      cmd.dmg += powerSpent;
+      cmd.hpChanges.push({ kind: 'power-burn', amount: -powerSpent, actionId: action.id });
+    }
     actionAttacks.forEach(actionAttack => {
       this.processDisarm(actionAttack, actors, origin, applications, updateCommands, command.userId, command.roles);
       this.processTargetEffects(actionAttack, actors, origin, applications, updateCommands, command.userId, command.roles);
@@ -199,9 +212,10 @@ export class ApplyAttackHandler implements ICommandHandler<ApplyAttackCommand, A
     return applications;
   }
 
-  private async spendSpellPower(action: Action, sourceActor: ActorRound): Promise<void> {
+  /** The power points of the cast, spent now; 0 when they already were. */
+  private async spendSpellPower(action: Action, sourceActor: ActorRound): Promise<number> {
     const spell = action.spell!;
-    if (spell.powerPointsSpent !== null && spell.powerPointsSpent !== undefined) return;
+    if (spell.powerPointsSpent !== null && spell.powerPointsSpent !== undefined) return 0;
     const spellcasting = await this.spellCasting.readSpellcasting(sourceActor);
     const amount = spell.spell.powerPoints;
     const current = spellcasting.power?.current ?? 0;
@@ -210,6 +224,7 @@ export class ApplyAttackHandler implements ICommandHandler<ApplyAttackCommand, A
     }
     if (amount > 0) await this.spellCasting.spendPower(sourceActor, amount);
     spell.powerPointsSpent = amount;
+    return amount;
   }
 
   private processAttackSourceSubstractBo(action: Action, actors: ActorRound[], userId: string, roles: string[]): SubstractBoCommand[] {
@@ -340,6 +355,7 @@ export class ApplyAttackHandler implements ICommandHandler<ApplyAttackCommand, A
       cmd.effects.push(new ActorRoundEffect(randomUUID(), DISARMED, undefined, undefined));
     }
     cmd.disarmBreakage = true;
+    if (hasShieldBane(origin.sourceActor, actionAttack.attackName)) cmd.disarmShieldBane = SHIELD_BANE_PENALTY;
   }
 
   /**
@@ -468,7 +484,13 @@ export class ApplyAttackHandler implements ICommandHandler<ApplyAttackCommand, A
         source,
       });
       injuries.push(...built.injuries);
-      criticalEffects.push(...this.toRoundEffects(built.effects, source, origin.game.round));
+      const roundEffects = this.toRoundEffects(built.effects, source, origin.game.round);
+      // Workspace spec 119: Shield Bane goes with the breakage check, and Iron Grip II keeps the weapon in hand
+      if (hasShieldBane(origin.sourceActor, actionAttack.attackName)) {
+        roundEffects.filter(e => e.status === 'breakage_roll').forEach(e => (e.data = { ...e.data, shieldBane: SHIELD_BANE_PENALTY }));
+      }
+      const keepsWeapon = heldWeaponIronGrip(target) >= 2;
+      criticalEffects.push(...roundEffects.filter(e => !keepsWeapon || e.status !== DISARMED));
     });
     if (sourceHeal > 0) {
       const sourceCmd = this.commandFor(origin.sourceActor, applications, updateCommands, userId, roles);
@@ -530,9 +552,12 @@ export class ApplyAttackHandler implements ICommandHandler<ApplyAttackCommand, A
       bleedingShift,
       source,
     });
-    const effects = this.toRoundEffects(built.effects, source, origin.game.round);
+    const fumbleEffects = this.toRoundEffects(built.effects, source, origin.game.round);
+    // Workspace spec 119: Iron Grip keeps the fumbled weapon, with a maneuver (I) or without one (II)
+    const ironGrip = fumbleEffects.some(e => e.status === DISARMED) ? ironGripOf(actor, actionAttack.attackName) : 0;
+    const effects = ironGrip > 0 ? fumbleEffects.filter(e => e.status !== DISARMED) : fumbleEffects;
     const dmg = fumble.damage || 0;
-    if (dmg === 0 && effects.length === 0 && built.injuries.length === 0 && fumbleCriticals.length === 0) {
+    if (dmg === 0 && effects.length === 0 && built.injuries.length === 0 && fumbleCriticals.length === 0 && ironGrip !== 1) {
       return;
     }
     const cmd = this.commandFor(actor, applications, updateCommands, userId, roles);
@@ -544,6 +569,7 @@ export class ApplyAttackHandler implements ICommandHandler<ApplyAttackCommand, A
     cmd.injuries.push(...built.injuries);
     cmd.fumbleCriticals.push(...fumbleCriticals);
     cmd.fumbleAttackName = actionAttack.attackName;
+    if (ironGrip === 1) cmd.ironGripAttackName = actionAttack.attackName;
   }
 
   /**

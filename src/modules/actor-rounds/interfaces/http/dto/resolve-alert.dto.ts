@@ -1,5 +1,5 @@
 import { ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { IsIn, IsOptional } from 'class-validator';
+import { IsIn, IsNumber, IsOptional } from 'class-validator';
 import type { BodySide } from '../../../domain/value-objects/injury.vo.js';
 import { ALERT_OUTCOMES, type AlertOutcome } from '../../../domain/value-objects/actor-round-alert.vo.js';
 
@@ -27,4 +27,14 @@ export class ResolveAlertDto {
   @IsOptional()
   @IsIn(['left', 'right'])
   side?: BodySide;
+
+  @ApiPropertyOptional({ type: Number, description: 'Roll of an iron-grip or passive-check alert: over 100 with its bonus it passes' })
+  @IsOptional()
+  @IsNumber()
+  roll?: number;
+
+  @ApiPropertyOptional({ type: Number, description: 'Bonus of that roll, instead of the one of the alert' })
+  @IsOptional()
+  @IsNumber()
+  bonus?: number;
 }

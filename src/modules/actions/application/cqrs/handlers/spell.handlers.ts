@@ -241,6 +241,7 @@ export class ApplySpellHandler implements ICommandHandler<ApplySpellCommand, Act
   constructor(
     @Inject(ACTION_REPOSITORY) private readonly actionRepository: ActionRepository,
     @Inject(DOMAIN_EVENT_PUBLISHER) private readonly eventPublisher: DomainEventPublisher,
+    @Inject(ACTOR_ROUND_REPOSITORY) private readonly actorRoundRepository: ActorRoundRepository,
     private readonly spellCasting: SpellCastingService,
   ) {}
 
@@ -280,6 +281,10 @@ export class ApplySpellHandler implements ICommandHandler<ApplySpellCommand, Act
     spell.powerPointsSpent = amount;
     spell.powerPointsRecycled = recycling ? recycling.recycled : null;
     context.action.close(context.actorRound, context.currentPhase, 'completed');
+    // Workspace spec 119: Power Burn, a hit per power point spent
+    if (context.actorRound.burnPower(amount, context.currentPhase, context.action.id)) {
+      await this.actorRoundRepository.update(context.actorRound);
+    }
     return saveAction(this.actionRepository, this.eventPublisher, context);
   }
 }

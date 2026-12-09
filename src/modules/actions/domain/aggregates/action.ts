@@ -1,3 +1,5 @@
+import { racialTraitApplies } from '../../../actor-rounds/domain/services/combat-talents-119.js';
+import { VIOLENT_PREJUDICE } from '../../../actor-rounds/domain/value-objects/actor-round-trait.vo.js';
 import { paceFatigue } from '../services/movement-rules.js';
 import type { Pace } from '../value-objects/pace.vo.js';
 import { BaseAggregateRoot } from '../../../shared/domain/aggregates/base-aggregate.js';
@@ -1079,6 +1081,7 @@ export class Action extends BaseAggregateRoot<ActionProps> {
     phase: number,
     reverseStrikes: Map<string, number> = new Map(),
     maneuverSkills: Map<string, number> = new Map(),
+    attacker?: ActorRound,
   ) {
     if (!this.attacks || this.attacks.length === 0) {
       return;
@@ -1091,8 +1094,13 @@ export class Action extends BaseAggregateRoot<ActionProps> {
       );
       if (!listed) this.parryExclusions!.push({ actorId: actor.actorId, targetActorId, parryType, reason, ...(params ? { params } : {}) });
     };
-    // Why an actor cannot parry or protect at all: an effect, or its last action is not a melee attack
-    const blocked = (actor: ActorRound, targetActorId: string, parryType: ParryType): boolean => {
+    // Why an actor cannot parry or protect at all: an effect, its last action is not a melee attack, or the attacker is
+    // of the race of its Violent Prejudice (workspace spec 119)
+    const blocked = (actor: ActorRound, targetActorId: string, parryType: ParryType, hatedRace?: boolean): boolean => {
+      if (racialTraitApplies(actor, VIOLENT_PREJUDICE, attacker, hatedRace)) {
+        exclude(actor, targetActorId, parryType, 'parry-violent-prejudice');
+        return true;
+      }
       const effect = actor.parryForbiddenBy();
       if (effect) {
         exclude(actor, targetActorId, parryType, 'parry-forbidden', { effect });
@@ -1112,7 +1120,7 @@ export class Action extends BaseAggregateRoot<ActionProps> {
       const attackTarget = actorRounds.find(t => t.actorId === attack.modifiers.targetId)!;
       const hasParry = this.parries.some(p => p.actorId === attackTarget.actorId && p.parryType === 'parry');
       const parriesBefore = this.parries.length;
-      if (!hasParry && !blocked(attackTarget, attackTarget.actorId, 'parry')) {
+      if (!hasParry && !blocked(attackTarget, attackTarget.actorId, 'parry', attack.modifiers.violentPrejudice)) {
         const carried = this.findCarriedOverParry(attackTarget.actorId, actions);
         if (carried) {
           this.parries.push(
@@ -1172,7 +1180,7 @@ export class Action extends BaseAggregateRoot<ActionProps> {
         const duplicated = this.parries.some(
           p => p.actorId === protectorId && p.targetActorId === attackTarget.actorId && p.parryType === 'protect',
         );
-        if (duplicated || blocked(protector, attackTarget.actorId, 'protect')) {
+        if (duplicated || blocked(protector, attackTarget.actorId, 'protect', attack.modifiers.violentPrejudice)) {
           continue;
         }
         const position = attack.protectorPositions?.[protectorId] ?? 'other';

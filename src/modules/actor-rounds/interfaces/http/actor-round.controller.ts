@@ -324,7 +324,7 @@ export class ActorRoundController {
     @Body() dto: ResolveAlertDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    const command = new ResolveAlertCommand(id, alertId, user.id, user.roles, dto?.outcome, dto?.side);
+    const command = new ResolveAlertCommand(id, alertId, user.id, user.roles, dto?.outcome, dto?.side, dto?.roll, dto?.bonus);
     const entity = await this.commandBus.execute<ResolveAlertCommand, ActorRound>(command);
     return ActorRoundDto.fromEntity(entity);
   }

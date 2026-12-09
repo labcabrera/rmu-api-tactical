@@ -69,7 +69,8 @@ export class ResistanceRollDto {
 
   @ApiProperty({
     required: false,
-    description: 'The frenzy-dying, revulsion-rr, fear-surrounded or fear-alone alert the RR answers, ' + 'closed with its result',
+    description:
+      'The frenzy-dying, revulsion-rr, fear-surrounded, fear-alone or pain-intolerant alert the RR answers, closed with its result',
   })
   @IsOptional()
   @IsString()

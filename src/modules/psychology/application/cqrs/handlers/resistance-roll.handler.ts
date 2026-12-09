@@ -5,6 +5,7 @@ import {
   type ActorRoundRepository,
   ACTOR_ROUND_REPOSITORY,
 } from '../../../../actor-rounds/application/ports/actor-round-repository.port.js';
+import { COMPANION_RULE } from '../../../../actor-rounds/domain/services/combat-talents-119.js';
 import { ActorRound } from '../../../../actor-rounds/domain/aggregates/actor-round.js';
 import { NotFoundError, ValidationError } from '../../../../shared/domain/errors/errors.js';
 import { type GameRepository, GAME_REPOSITORY } from '../../../../games/application/ports/game-repository.port.js';
@@ -14,7 +15,7 @@ import { ResistanceRollCommand } from '../commands/resistance-roll.command.js';
 import { Game } from '../../../../games/domain/aggregates/game.js';
 
 /** Alerts an RR answers (workspace spec 087; the individual fear alerts of workspace spec 100). */
-const RR_ALERTS: string[] = ['frenzy-dying', 'revulsion-rr', 'fear-surrounded', 'fear-alone'];
+const RR_ALERTS: string[] = ['frenzy-dying', 'revulsion-rr', 'fear-surrounded', 'fear-alone', 'pain-intolerant'];
 
 export interface ActorResistanceRoll {
   actorRound: ActorRound;
@@ -57,7 +58,12 @@ export class ResistanceRollHandler implements ICommandHandler<ResistanceRollComm
       throw new ValidationError(`The alert ${command.alertId} is not a pending RR alert`, 'err-alert-not-resolvable');
     }
     // Workspace spec 040, decision 14: attack level 0 and no penalties (the actor is unconscious).
-    const attackLevel = frenzyDying ? 0 : command.attackLevel;
+    // Workspace spec 119: Pain Intolerant resists its own level, less the damage taken
+    const pain = alert?.type === 'pain-intolerant' ? alert : undefined;
+    if (pain && command.kind !== 'physical') {
+      throw new ValidationError('The RR of Pain Intolerant is physical', 'err-resistance-roll-invalid');
+    }
+    const attackLevel = frenzyDying ? 0 : (pain?.getModifierValue('level') ?? command.attackLevel);
     const tables = await this.psychologyTables.find();
     const result = ResistanceRollCalculator.resolve(
       {
@@ -68,6 +74,7 @@ export class ResistanceRollHandler implements ICommandHandler<ResistanceRollComm
         // Workspace spec 068, decision 19: the lasting fear RR modifiers of the actor
         modifiers: [
           ...(command.modifiers ?? []),
+          ...(pain ? [{ key: 'pain-damage', value: -(pain.getModifierValue('damage') ?? 0), rule: COMPANION_RULE }] : []),
           ...(command.kind === 'fear' ? temporaryModifierLines(actorRound.temporaryModifiers, 'fear-rr') : []),
         ],
         penalty: frenzyDying ? undefined : actorRound.getPenaltySum(),
@@ -81,11 +88,12 @@ export class ResistanceRollHandler implements ICommandHandler<ResistanceRollComm
       return { actorRound: updated, bonus, attackLevel, result };
     }
     if (alert) {
+      const rounds = pain && !result.resisted ? actorRound.failPainResistance(result.failure) : null;
       actorRound.closeAlert(alert, phase, {
         outcome: result.resisted ? 'resisted' : (result.result ?? 'failed'),
         roll: command.roll,
         total: result.total,
-        values: { attackLevel, fearState: result.fearState ?? null },
+        values: { attackLevel, fearState: result.fearState ?? null, ...(pain ? { rounds } : {}) },
       });
       const updated = await this.actorRoundRepository.update(actorRound);
       return { actorRound: updated, bonus, attackLevel, result };

@@ -62,6 +62,7 @@ import {
   HOLD,
   MANUAL_AP,
   NON_VIOLENT,
+  PASSIVE_FLAW,
   PENALTY,
   PRESSING_ADVANTAGE,
   REFLEXES,
@@ -84,7 +85,16 @@ import type { ActorRoundPenaltySource } from '../value-objects/actor-round-penal
 import { ActorRoundPenalty } from '../value-objects/actor-round-penalty.vo.js';
 import { ActorRoundPhaseLog } from '../value-objects/actor-round-phase-log.vo.js';
 import { ActorRoundShield } from '../value-objects/actor-round-shield.vo.js';
-import { ActorRoundTrait, NATURAL_HASTE, STRIKE_REFLEX } from '../value-objects/actor-round-trait.vo.js';
+import {
+  ActorRoundTrait,
+  NATURAL_HASTE,
+  STRIKE_REFLEX,
+  GEAR_BREAKER,
+  PAIN_INTOLERANT,
+  PASSIVE_TRAIT,
+  POWER_BURN,
+  SHIELD_BANE,
+} from '../value-objects/actor-round-trait.vo.js';
 import { ActorRoundUsedBo } from '../value-objects/actor-round-used-bo.vo.js';
 import type { ActorRoundBoReservation } from '../value-objects/actor-round-bo-reservation.vo.js';
 import type { ActorType } from '../value-objects/actor-type.vo.js';
@@ -154,6 +164,16 @@ import {
   type ItemModifier,
   UNARMORED_AT,
 } from '../value-objects/actor-round-item.vo.js';
+import {
+  COMPANION_RULE,
+  GEAR_BREAKER_PENALTY,
+  IRON_GRIP_MANEUVER,
+  PAIN_FAILURE_PER_ROUND,
+  PASSIVE_INJURED_BONUS,
+  PASSIVE_PENALTY,
+  PASSIVE_SD_MULTIPLIER,
+  TALENT_CHECK_PIVOT,
+} from '../services/combat-talents-119.js';
 import { type BreakageModifier, BreakageResolver, type BreakageResult } from '../services/breakage-resolver.js';
 import {
   CONCENTRATING,
@@ -290,7 +310,17 @@ const MANUALLY_RESOLVED_ALERTS: string[] = [
   'fear-surrounded',
   'fear-alone',
   'fear-ease-suggested',
+  // Workspace spec 119: resolved with their roll, with an outcome or dismissed
+  'iron-grip',
+  'passive-check',
+  'pain-intolerant',
 ];
+
+/** Alerts whose roll is sent when they are resolved (workspace spec 119). */
+const TALENT_CHECK_ALERTS: string[] = ['iron-grip', 'passive-check'];
+
+/** Hits that ask for the RR of Pain Intolerant (workspace spec 119, decision D6): not the bleeding nor a correction. */
+const PAINFUL_HITS: string[] = ['attack', 'critical', 'fumble', 'hazard'];
 
 /** What the upkeep of an actor round reads besides the actor (workspace specs 068, 077 and 079). */
 export interface UpkeepOptions {
@@ -872,6 +902,7 @@ export class ActorRound extends BaseAggregateRoot<ActorRoundProps> {
       this.hp.current -= dmg;
       this.logDamage(dmg, hpChanges, application?.phase);
     }
+    const pain = -hpChanges.filter(change => PAINFUL_HITS.includes(change.kind)).reduce((sum, change) => sum + change.amount, 0);
     injuries.forEach(injury => this.addInjury(injury));
     if (effects) {
       effects.forEach(effect => {
@@ -884,6 +915,113 @@ export class ActorRound extends BaseAggregateRoot<ActorRoundProps> {
       });
     }
     this.checkHitsState();
+    this.addPainIntolerantAlert(pain);
+    this.applyPenalties();
+    this.refreshActionPoints();
+  }
+
+  // --- Remaining combat talents and flaws (workspace spec 119) ---
+
+  /** Passive: the actor starts the combat passive. `selfDiscipline` is its SD bonus (0 for an NPC). */
+  startPassive(selfDiscipline: number): void {
+    if (this.traitTier(PASSIVE_TRAIT) === 0) return;
+    const data = { checkBonus: PASSIVE_SD_MULTIPLIER * selfDiscipline };
+    this.addEffect(
+      new ActorRoundEffect(
+        randomUUID(),
+        PASSIVE_FLAW,
+        PASSIVE_PENALTY,
+        undefined,
+        this.round,
+        0,
+        0,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        data,
+      ),
+      undefined,
+    );
+    this.applyPenalties();
+  }
+
+  private applyPassivePenalty(): void {
+    this.penalty.modifiers = this.penalty.modifiers.filter(m => m.source !== PASSIVE_FLAW);
+    const passive = this.activeEffects().find(effect => effect.status === PASSIVE_FLAW);
+    if (passive) this.penalty.addModifier(PASSIVE_FLAW, passive.value ?? PASSIVE_PENALTY);
+  }
+
+  /** One pending check at a time; an actor out of the fight makes none. */
+  private addPassiveCheck(): void {
+    const passive = this.activeEffects().find(effect => effect.status === PASSIVE_FLAW);
+    const pending = this.alerts.some(alert => alert.type === 'passive-check' && alert.status === 'pending');
+    if (!passive || pending || this.isIncapacitated()) return;
+    const hurt = this.injuries.length > 0 || this.hp.current < this.hp.max;
+    const bonus = Number(passive.data?.checkBonus ?? 0);
+    this.alerts.push(ActorRoundAlert.buildPassiveCheck(bonus, hurt ? PASSIVE_INJURED_BONUS : 0));
+  }
+
+  /** Iron Grip I: the fumble of the attack would drop the weapon; the maneuver counts its OB and the penalties. */
+  addIronGripAlert(attackName: string): void {
+    const ob = this.attacks.find(attack => attack.attackName === attackName)?.baseBo ?? 0;
+    this.alerts.push(ActorRoundAlert.buildIronGrip(attackName, ob + IRON_GRIP_MANEUVER + this.getPenaltySum()));
+  }
+
+  /** Power Burn: the hits lost with the power points spent in a cast. */
+  burnPower(powerPoints: number, phase?: number, actionId?: string): boolean {
+    if (powerPoints <= 0 || this.traitTier(POWER_BURN) === 0) return false;
+    this.applyAttackResults(
+      powerPoints,
+      undefined,
+      undefined,
+      undefined,
+      [],
+      [{ kind: 'power-burn', amount: -powerPoints, phase, actionId }],
+    );
+    return true;
+  }
+
+  private addPainIntolerantAlert(damage: number): void {
+    if (damage <= 0 || this.traitTier(PAIN_INTOLERANT) === 0 || this.isDead() || this.hasEffect(UNCONSCIOUS)) return;
+    this.alerts.push(ActorRoundAlert.buildPainIntolerant(this.level ?? 0, damage));
+  }
+
+  /** A failed RR of Pain Intolerant: unconscious 1 round per 10 points of failure. Answers the rounds. */
+  failPainResistance(failure: number): number {
+    const rounds = Math.ceil(failure / PAIN_FAILURE_PER_ROUND);
+    if (rounds <= 0) return 0;
+    const source: InjurySource = { kind: 'critical', tacticalGameId: this.gameId, round: this.round };
+    this.addEffect(
+      new ActorRoundEffect(randomUUID(), UNCONSCIOUS, undefined, rounds, undefined, undefined, undefined, undefined, source),
+      undefined,
+    );
+    this.applyPenalties();
+    this.refreshActionPoints();
+    return rounds;
+  }
+
+  /**
+   * The Iron Grip maneuver or the Passive check: over 100 it passes. `bonus` replaces the one of the alert; without a
+   * roll the game master gives the outcome, or dismisses the alert.
+   */
+  private resolveTalentCheck(
+    alert: ActorRoundAlert,
+    outcome: AlertOutcome | undefined,
+    phase: number | undefined,
+    check: { roll?: number; bonus?: number },
+  ): void {
+    const bonus = check.bonus ?? (alert.getModifierValue('bonus') ?? 0) + (alert.getModifierValue('injured') ?? 0);
+    const total = check.roll === undefined ? undefined : check.roll + bonus;
+    const given = outcome === 'passed' || outcome === 'failed' ? outcome : 'dismissed';
+    const decided = total === undefined ? given : total > TALENT_CHECK_PIVOT ? 'passed' : 'failed';
+    this.closeAlert(alert, phase, { outcome: decided, roll: check.roll ?? null, total: total ?? null });
+    if (alert.type === 'iron-grip' && decided === 'failed') {
+      this.addEffect(new ActorRoundEffect(randomUUID(), DISARMED, undefined, undefined), undefined);
+    }
+    if (alert.type === 'passive-check' && decided === 'passed') {
+      this.effects = this.effects.filter(effect => effect.status !== PASSIVE_FLAW);
+    }
     this.applyPenalties();
     this.refreshActionPoints();
   }
@@ -1918,7 +2056,7 @@ export class ActorRound extends BaseAggregateRoot<ActorRoundProps> {
       if (effect.source?.kind === 'fumble') {
         this.addFumbleBreakageAlert(this.fumbleAttackName, effect.value);
       } else {
-        this.addCriticalBreakageAlert(location, effect.value);
+        this.addCriticalBreakageAlert(location, effect.value, Number(effect.data?.shieldBane ?? 0));
       }
       return;
     }
@@ -2309,6 +2447,7 @@ export class ActorRound extends BaseAggregateRoot<ActorRoundProps> {
     if (options.tourniquet) this.checkTourniquets(options.tourniquet);
     // Workspace spec 077, decisions A2.4 and A2.6
     this.addConcentrationAlerts();
+    this.addPassiveCheck();
     const bleeding = this.getBleeding();
     if (this.effects.length === 0 && bleeding === 0) {
       this.applyPenalties();
@@ -2754,6 +2893,7 @@ export class ActorRound extends BaseAggregateRoot<ActorRoundProps> {
     this.applyHpPenalty();
     this.applyStunPenalty();
     this.applyNonViolentPenalty();
+    this.applyPassivePenalty();
     this.applyFatiguePenalty();
     this.applyGrapplePenalty();
     this.applyFortitude();
@@ -3061,12 +3201,21 @@ export class ActorRound extends BaseAggregateRoot<ActorRoundProps> {
    * The melee attack the actor parries with, the one with the most OB left, and its penalties (spec 051): the
    * numbers `getAvailableParry` comes from. Undefined without a melee attack.
    */
-  getParryBreakdown(): { attackName: string; bo: number; penalty: number } | undefined {
+  getParryBreakdown(): { attackName: string; bo: number; penalty: number; passiveMinimum?: number } | undefined {
     const best = this.parryAttacks().reduce<ActorRoundAttack | undefined>(
       (max, a) => (!max || a.currentBo > max.currentBo ? a : max),
       undefined,
     );
-    return best ? { attackName: best.attackName, bo: best.currentBo, penalty: this.getPenaltySum() } : undefined;
+    if (!best) return undefined;
+    const breakdown = { attackName: best.attackName, bo: best.currentBo, penalty: this.getPenaltySum() };
+    return this.hasEffect(PASSIVE_FLAW) ? { ...breakdown, passiveMinimum: this.passiveMinimumParry(best) } : breakdown;
+  }
+
+  /** Half the OB a passive actor has to parry with (workspace spec 119), less what it already parried this round. */
+  private passiveMinimumParry(attack: ActorRoundAttack): number {
+    const parried = this.getBoIgnoringParries(attack.attackName) - attack.currentBo;
+    const left = Math.ceil(attack.baseBo / 2) - parried;
+    return Math.max(0, Math.min(left, this.getAvailableParry()));
   }
 
   /** The effect that keeps the actor from parrying (undefined if none). */
@@ -3712,14 +3861,14 @@ export class ActorRound extends BaseAggregateRoot<ActorRoundProps> {
    * The location of the critical comes with the effects (spec 013, §9.5); `chest` only when there is none. Its
    * candidates are the armor of the location, the shield and the weapons, the armor first (spec 019, decision 6).
    */
-  addCriticalBreakageAlert(location: AttackLocation | undefined, penalty?: number) {
+  addCriticalBreakageAlert(location: AttackLocation | undefined, penalty?: number, shieldBane?: number) {
     const at = location || 'chest';
     const slot = ActorRoundItems.slotOf(at);
     const armor = (this.items ?? []).filter(item => item.kind === 'armor' && item.slot === slot);
     const shields = (this.items ?? []).filter(item => item.kind === 'shield' && item.slot === 'offHand');
     const weapons = (this.items ?? []).filter(item => item.kind === 'weapon' && (item.slot === 'mainHand' || item.slot === 'offHand'));
     const candidates = [...armor, ...shields, ...weapons].map(item => item.itemId);
-    this.alerts.push(ActorRoundAlert.buildBreakage('critical', { location: at, penalty, itemId: candidates[0], candidates }));
+    this.alerts.push(ActorRoundAlert.buildBreakage('critical', { location: at, penalty, itemId: candidates[0], candidates, shieldBane }));
   }
 
   /** A fumble breaks the item of the attack that fumbled. */
@@ -3727,7 +3876,13 @@ export class ActorRound extends BaseAggregateRoot<ActorRoundProps> {
    * Spec 034: the game master is done with an alert handled by hand (the critical of a fumble). Endurance and breakage
    * alerts are resolved with their rolls.
    */
-  resolveAlert(alertId: string, outcome?: AlertOutcome, limbSide?: BodySide, phase?: number): string[] {
+  resolveAlert(
+    alertId: string,
+    outcome?: AlertOutcome,
+    limbSide?: BodySide,
+    phase?: number,
+    check: { roll?: number; bonus?: number } = {},
+  ): string[] {
     const alert = this.alerts.find(a => a.id === alertId);
     if (!alert) {
       throw new NotFoundError('Alert', alertId);
@@ -3735,6 +3890,11 @@ export class ActorRound extends BaseAggregateRoot<ActorRoundProps> {
     // Workspace spec 076: the game master can dismiss a reaction or a Terrible Luck alert.
     if (!MANUALLY_RESOLVED_ALERTS.includes(alert.type)) {
       throw new ValidationError(`A ${alert.type} alert is resolved with its roll`, 'err-alert-not-resolvable');
+    }
+    if (TALENT_CHECK_ALERTS.includes(alert.type)) {
+      if (alert.status !== 'pending') throw new ValidationError(`Alert ${alert.id} is already resolved`, 'err-alert-already-resolved');
+      this.resolveTalentCheck(alert, outcome, phase, check);
+      return [];
     }
     if (alert.type === 'breath-check' && outcome !== 'passed' && outcome !== 'failed') {
       throw new ValidationError('A breath check is resolved with its outcome, passed or failed', 'err-alert-not-resolvable');
@@ -3946,11 +4106,11 @@ export class ActorRound extends BaseAggregateRoot<ActorRoundProps> {
    * Workspace spec 079, decision A7 (Table 9-7a): a successful disarm drops the foe's weapon, which takes a breakage check.
    * Its candidates are the weapons in hand, then the shield.
    */
-  addDisarmBreakageAlert(): void {
+  addDisarmBreakageAlert(shieldBane?: number): void {
     const weapons = (this.items ?? []).filter(item => item.kind === 'weapon' && (item.slot === 'mainHand' || item.slot === 'offHand'));
     const shields = (this.items ?? []).filter(item => item.kind === 'shield' && item.slot === 'offHand');
     const candidates = [...weapons, ...shields].map(item => item.itemId);
-    this.alerts.push(ActorRoundAlert.buildBreakage('disarm', { itemId: candidates[0], candidates }));
+    this.alerts.push(ActorRoundAlert.buildBreakage('disarm', { itemId: candidates[0], candidates, shieldBane }));
   }
 
   /** Spec 034: the fumble gives the fumbler a critical of that severity, for the game master to roll. */
@@ -4027,6 +4187,9 @@ export class ActorRound extends BaseAggregateRoot<ActorRoundProps> {
       { key: 'quality', value: ActorRoundItems.breakageBonus(item), rule: 'Table 6-1' },
       { key: 'item-damage', value: condition.breakagePenalty, rule: '§6.1' },
       { key: 'origin', value: alert?.getModifierValue('penalty') ?? 0, rule: 'Table 6-1' },
+      // Workspace spec 119: Gear Breaker of the owner, and Shield Bane of the attacker on a shield
+      { key: GEAR_BREAKER, value: this.traitTier(GEAR_BREAKER) > 0 ? GEAR_BREAKER_PENALTY : 0, rule: COMPANION_RULE },
+      { key: SHIELD_BANE, value: item.kind === 'shield' ? (alert?.getModifierValue('shieldBane') ?? 0) : 0, rule: COMPANION_RULE },
       ...(input.modifiers || []).map(modifier => ({ key: modifier.key, value: modifier.value || 0 })),
     ].filter(modifier => modifier.key === 'strength' || modifier.value !== 0);
     const outcome = BreakageResolver.resolve(

@@ -326,6 +326,74 @@ describe('ApplyAttackHandler', () => {
     });
   });
 
+  describe('Iron Grip and Shield Bane (workspace spec 119)', () => {
+    const disarmed = { status: 'disarmed' } as unknown as CriticalEffect;
+    const ironGrip = (tier: number, specialization = 'blade') => new ActorRoundTrait('iron-grip', tier, specialization);
+    const fumbledAttack = () =>
+      ({
+        ...appliedAttack('mainHand', []),
+        results: { fumble: new Fumble('completed', 'It slips.', undefined, 0, [disarmed]) },
+      }) as unknown as ActionAttack;
+
+    it.each([
+      [ironGrip(1), [], 'mainHand'],
+      [ironGrip(2), undefined, undefined],
+      [ironGrip(2, 'hafted'), ['disarmed'], undefined],
+    ])('a fumble that disarms: %o', async (trait, effects, alert) => {
+      const { run, effectCommands } = setup([fumbledAttack()], [], [1, 0], { sourceTraits: [trait] });
+      await run();
+      const command = effectCommands().get('attacker-round');
+      expect(command?.effects.map(e => e.status)).toEqual(effects);
+      expect(command?.ironGripAttackName).toBe(alert);
+    });
+
+    it.each([
+      [1, ['disarmed']],
+      [2, []],
+    ])('a critical that disarms a target with tier %i', async (tier, effects) => {
+      const { run, target, effectCommands } = setup([criticalAttack([disarmed])], [], [1, 0], { targetTraits: [ironGrip(tier)] });
+      const weapon = new ActorRoundAttack(
+        'mainHand',
+        [],
+        60,
+        60,
+        'melee',
+        'x',
+        'x',
+        0,
+        3,
+        false,
+        1,
+        null,
+        false,
+        'standard',
+        'melee-weapon@blade',
+      );
+      Object.assign(target, {
+        items: [{ itemId: 'blade-1', kind: 'weapon', slot: 'mainHand', modifiers: [] }],
+        attacks: [Object.assign(weapon, { itemId: 'blade-1' })],
+      });
+      await run();
+      expect(
+        effectCommands()
+          .get('defender-round')!
+          .effects.map(e => e.status),
+      ).toEqual(effects);
+    });
+
+    it('Shield Bane goes with the breakage check of the critical', async () => {
+      const breakage = { status: 'breakage_roll', value: -10 } as unknown as CriticalEffect;
+      const shieldBane = async (specialization: string) => {
+        const { run, effectCommands } = setup([criticalAttack([breakage])], [], [1, 0], {
+          sourceTraits: [new ActorRoundTrait('shield-bane', 1, specialization)],
+        });
+        await run();
+        return effectCommands().get('defender-round')!.effects[0].data?.shieldBane;
+      };
+      expect([await shieldBane('blade'), await shieldBane('hafted')]).toEqual([-10, undefined]);
+    });
+  });
+
   describe('injuries (spec 013)', () => {
     const injuryAttack = (effects: CriticalEffect[], location = 'arm', injury?: CriticalResult['injury'], criticalType = 'S') =>
       ({

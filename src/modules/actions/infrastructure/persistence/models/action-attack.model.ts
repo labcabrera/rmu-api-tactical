@@ -178,6 +178,10 @@ export class Critical {
 
   @Prop({ type: String, required: false })
   public rerolledBy?: 'offense' | 'defense';
+
+  /** Workspace spec 119. */
+  @Prop({ type: String, required: false })
+  public traitId?: string;
 }
 
 @Schema({ _id: false })

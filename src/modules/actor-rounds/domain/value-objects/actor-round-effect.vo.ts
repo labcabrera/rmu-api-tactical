@@ -7,6 +7,12 @@ export const PRESSING_ADVANTAGE = 'pressing-advantage';
 /** Penalty to the attacks for the rest of the combat after inflicting a critical (Non-violent, workspace spec 039). */
 export const NON_VIOLENT = 'non-violent';
 
+/**
+ * The Passive flaw (workspace spec 119): `value` (-15) to every action until a check of the upkeep works the actor up.
+ * `data.checkBonus` is 3 x its SD bonus. Not the passive level of a dodge or block.
+ */
+export const PASSIVE_FLAW = 'passive-flaw';
+
 /** Effects that change the action points of the round (spec 011, §1). */
 export const SURPRISED = 'surprised';
 export const FLATFOOTED = 'flatfooted';
@@ -210,6 +216,7 @@ export class ActorRoundEffect {
       case FRENZY_DYING:
       case BATTLE_CRY:
       case SUFFOCATING:
+      case PASSIVE_FLAW:
       case 'surprised':
       case 'flatfooted':
         return true;

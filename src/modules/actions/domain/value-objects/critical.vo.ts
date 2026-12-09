@@ -15,6 +15,8 @@ export class Critical {
     public originalRoll?: number | null,
     /** Who rolled it again: the attacker (Sense Weakness) or the defender (Study Offense). */
     public rerolledBy?: CriticalRerollKind,
+    /** Workspace spec 119: the talent that added the critical (Reverberative Strength). */
+    public traitId?: string,
   ) {}
 }
 
